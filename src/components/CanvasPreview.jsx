@@ -20,8 +20,8 @@ export default function CanvasPreview({ canvasRef }) {
                 <canvas
                     ref={canvasRef}
                     width="900"
-                    height="1100"
-                    className="w-full h-auto aspect-[9/11] block touch-manipulation"
+                    height="900" 
+                    className="w-full h-auto aspect-square block touch-manipulation"
                     role="img"
                     aria-label="Vista previa del huipil personalizado"
                 ></canvas>
