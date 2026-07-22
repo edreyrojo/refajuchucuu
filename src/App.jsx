@@ -69,29 +69,36 @@ export default function App() {
       {/* Franja superior decorativa adaptada para Notch */}
       <div className="h-2 bg-[repeating-linear-gradient(90deg,#211b18_0_18px,#a52b32_18px_36px,#d19a3e_36px_54px,#1e6d68_54px_72px)] w-full"></div>
 
-      {/* Encabezado */}
+      {/* Encabezado Principal */}
       <Header />
 
-      {/* Contenedor Principal */}
-      <main className="w-full px-5 sm:px-8 pb-12">
-        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-6 items-start">
+      {/* Contenedor Principal con Grid Responsivo basado en md: */}
+      <main className="w-full px-4 sm:px-6 md:px-8 py-6 pb-16">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           
-          <CanvasPreview canvasRef={canvasRef} />
+          {/* Columna Izquierda: Vista Previa / Lienzo (Sticky en Laptop) */}
+          <div className="w-full md:col-span-5 md:sticky md:top-6">
+            <CanvasPreview canvasRef={canvasRef} />
+          </div>
 
-          <ControlPanel 
-            template={template} setTemplate={setTemplate}
-            fabric={fabric} setFabric={setFabric}
-            embroidery={embroidery} setEmbroidery={setEmbroidery}
-            primary={primary} setPrimary={setPrimary}
-            secondary={secondary} setSecondary={setSecondary}
-            isExporting={isExporting}
-            success={success}
-            handleExport={handleExport}
-          />
+          {/* Columna Derecha: Panel de Controles y Personalización */}
+          <div className="w-full md:col-span-7">
+            <ControlPanel 
+              template={template} setTemplate={setTemplate}
+              fabric={fabric} setFabric={setFabric}
+              embroidery={embroidery} setEmbroidery={setEmbroidery}
+              primary={primary} setPrimary={setPrimary}
+              secondary={secondary} setSecondary={setSecondary}
+              isExporting={isExporting}
+              success={success}
+              handleExport={handleExport}
+            />
+          </div>
 
         </div>
       </main>
 
+      {/* Pie de página */}
       <Footer />
 
     </div>

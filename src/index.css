@@ -1,8 +1,6 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-/* Estilos base limpios y ajustados para Refaju Chucu */
+/* Tus estilos personalizados limpios */
 html {
   background-color: #f4ead7;
   color: #211b18;
@@ -20,6 +18,4 @@ body {
 #root {
   width: 100%;
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
 }
