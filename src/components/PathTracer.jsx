@@ -1,168 +1,206 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from "react";
+import { Check, Clipboard, RotateCcw, Trash2 } from "lucide-react";
 
-export default function PathTracer({ onSavePath }) {
+const CANVAS_WIDTH = 900;
+const CANVAS_HEIGHT = 1100;
+
+export default function PathTracer() {
     const [points, setPoints] = useState([]);
     const [imageSrc, setImageSrc] = useState(null);
-    const [layerName, setLayerName] = useState('garmentPath');
+    const [layerName, setLayerName] = useState("garmentPath");
     const [isClosed, setIsClosed] = useState(true);
+    const [copied, setCopied] = useState(false);
     const canvasRef = useRef(null);
 
-    const CANVAS_WIDTH = 900;
-    const CANVAS_HEIGHT = 1100;
+    const handleImageUpload = event => {
+        const file = event.target.files?.[0];
+        if (!file) return;
 
-    // Cargar imagen de referencia
-    const handleImageUpload = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            const url = URL.createObjectURL(file);
-            setImageSrc(url);
-        }
+        const reader = new FileReader();
+        reader.onload = () => setImageSrc(reader.result);
+        reader.readAsDataURL(file);
     };
 
-    // Renderizar la imagen y los puntos trazados
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
-        const ctx = canvas.getContext('2d');
 
+        const ctx = canvas.getContext("2d");
         ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-        // 1. Dibujar Imagen de Fondo
+        const drawPath = () => {
+            if (points.length === 0) return;
+
+            ctx.save();
+            ctx.strokeStyle = "#e11d48";
+            ctx.lineWidth = 3;
+            ctx.lineJoin = "round";
+            ctx.beginPath();
+            points.forEach(([x, y], index) => {
+                if (index === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            if (isClosed && points.length > 2) ctx.closePath();
+            ctx.stroke();
+
+            points.forEach(([x, y], index) => {
+                ctx.fillStyle = index === 0 ? "#16a34a" : "#2563eb";
+                ctx.beginPath();
+                ctx.arc(x, y, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+            ctx.restore();
+        };
+
         if (imageSrc) {
-            const img = new Image();
-            img.src = imageSrc;
-            img.onload = () => {
-                ctx.globalAlpha = 0.5; // Transparencia para ver el trazado sobre la foto
-                ctx.drawImage(img, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-                ctx.globalAlpha = 1.0;
-                drawPath(ctx);
+            const image = new Image();
+            image.onload = () => {
+                ctx.save();
+                ctx.globalAlpha = 0.5;
+                ctx.drawImage(image, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                ctx.restore();
+                drawPath();
             };
+            image.src = imageSrc;
         } else {
-            drawPath(ctx);
+            drawPath();
         }
     }, [points, imageSrc, isClosed]);
 
-    const drawPath = (ctx) => {
-        if (points.length === 0) return;
-
-        // Dibujar líneas del vector
-        ctx.strokeStyle = '#e11d48'; // Rojo brillante
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        points.forEach(([x, y], i) => {
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-        });
-        if (isClosed && points.length > 2) ctx.closePath();
-        ctx.stroke();
-
-        // Dibujar nodos (puntos clicados)
-        points.forEach(([x, y], i) => {
-            ctx.fillStyle = i === 0 ? '#16a34a' : '#2563eb'; // Verde el primero, azul los demás
-            ctx.beginPath();
-            ctx.arc(x, y, 6, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-        });
-    };
-
-    // Registrar clic y obtener coordenadas exactas escaladas
-    const handleCanvasClick = (e) => {
+    const handleCanvasPointerDown = event => {
+        event.preventDefault();
         const canvas = canvasRef.current;
+        if (!canvas) return;
+
         const rect = canvas.getBoundingClientRect();
         const scaleX = CANVAS_WIDTH / rect.width;
         const scaleY = CANVAS_HEIGHT / rect.height;
+        const x = Math.round((event.clientX - rect.left) * scaleX);
+        const y = Math.round((event.clientY - rect.top) * scaleY);
 
-        const x = Math.round((e.clientX - rect.left) * scaleX);
-        const y = Math.round((e.clientY - rect.top) * scaleY);
-
-        setPoints([...points, [x, y]]);
+        setPoints(previous => [...previous, [x, y]]);
     };
 
-    const handleUndo = () => setPoints(points.slice(0, -1));
-    const handleClear = () => setPoints([]);
+    const safeLayerName = layerName.replace(/[^a-zA-Z0-9_$]/g, "") || "garmentPath";
 
-    // Generar código JavaScript para copiar y pegar
     const generateCode = () => {
-        if (points.length === 0) return '// Haz clics sobre el lienzo para generar puntos';
+        if (points.length === 0) {
+            return "// Agrega puntos sobre el lienzo para generar la ruta.";
+        }
 
-        let code = `function ${layerName}(context) {\n  const path = new Path2D();\n`;
-        points.forEach(([x, y], i) => {
-            if (i === 0) code += `  path.moveTo(${x}, ${y});\n`;
-            else code += `  path.lineTo(${x}, ${y});\n`;
+        let code = `function ${safeLayerName}(context) {\n  const path = new Path2D();\n`;
+        points.forEach(([x, y], index) => {
+            code += index === 0 ? `  path.moveTo(${x}, ${y});\n` : `  path.lineTo(${x}, ${y});\n`;
         });
-        if (isClosed) code += `  path.closePath();\n`;
-        code += `  return path;\n}`;
+        if (isClosed) code += "  path.closePath();\n";
+        code += "  return path;\n}";
         return code;
     };
 
+    const copyCode = async () => {
+        try {
+            await navigator.clipboard.writeText(generateCode());
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1800);
+        } catch {
+            setCopied(false);
+        }
+    };
+
     return (
-        <div className="bg-white p-6 rounded-2xl border-2 border-[#211b18] shadow-lg max-w-4xl mx-auto my-6">
-            <h2 className="font-bold text-xl mb-2 text-[#211b18]">✏️ Trazador de Capas (Modo Diseñador)</h2>
-            <p className="text-sm text-gray-600 mb-4">
-                Sube la foto de un huipil real y da clics sobre sus bordes o bordados para extraer el código geométrico exacto.
+        <div className="mx-auto my-4 max-w-4xl rounded-2xl border-2 border-ink bg-white p-4 shadow-[5px_5px_0_rgba(33,27,24,0.12)] sm:p-6">
+            <h2 className="font-display text-xl font-bold text-ink">Trazador de capas</h2>
+            <p className="mt-1 max-w-2xl text-[12px] leading-relaxed text-muted">
+                Sube la foto de un huipil real y marca sus bordes para extraer la geometría.
+                En móvil, toca el lienzo para colocar cada punto; en computadora también puedes usar clic.
             </p>
 
-            {/* Controles de Capa e Imagen */}
-            <div className="flex flex-wrap gap-4 mb-4 items-center bg-[#f4ead7] p-3 rounded-xl">
-                <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                    className="text-xs text-gray-700 file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-[#211b18] file:text-white file:text-xs"
-                />
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-ink/15 bg-cream p-3">
+                <label className="text-[11px] font-bold text-ink">
+                    Foto de referencia
+                    <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageUpload}
+                        className="mt-1 block w-full max-w-[220px] text-[11px] font-normal text-muted file:mr-2 file:rounded-lg file:border-0 file:bg-ink file:px-3 file:py-1.5 file:text-[11px] file:font-bold file:text-paper"
+                    />
+                </label>
 
-                <input
-                    type="text"
-                    value={layerName}
-                    onChange={(e) => setLayerName(e.target.value)}
-                    placeholder="Nombre de la capa (ej. garmentPath)"
-                    className="px-3 py-1 text-xs border rounded-lg bg-white"
-                />
+                <label className="text-[11px] font-bold text-ink">
+                    Nombre de la capa
+                    <input
+                        type="text"
+                        value={layerName}
+                        onChange={event => setLayerName(event.target.value)}
+                        placeholder="garmentPath"
+                        className="mt-1 block min-h-9 w-[200px] rounded-lg border border-ink/25 bg-white px-2 text-[12px] font-normal text-ink outline-none focus:border-wine focus:ring-2 focus:ring-wine/20"
+                    />
+                </label>
 
-                <button onClick={handleUndo} className="px-3 py-1 bg-amber-600 text-white text-xs rounded-lg font-medium hover:bg-amber-700">
-                    ↩️ Deshacer Último Punto
+                <button
+                    type="button"
+                    onClick={() => setPoints(previous => previous.slice(0, -1))}
+                    disabled={points.length === 0}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-ink/25 bg-white px-3 text-[11px] font-bold text-ink transition hover:bg-cream disabled:opacity-50"
+                >
+                    <RotateCcw size={14} />
+                    Deshacer
                 </button>
 
-                <button onClick={handleClear} className="px-3 py-1 bg-rose-600 text-white text-xs rounded-lg font-medium hover:bg-rose-700">
-                    🗑️ Limpiar
+                <button
+                    type="button"
+                    onClick={() => setPoints([])}
+                    disabled={points.length === 0}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-wine/30 bg-wine/5 px-3 text-[11px] font-bold text-wine transition hover:bg-wine/10 disabled:opacity-50"
+                >
+                    <Trash2 size={14} />
+                    Limpiar
                 </button>
 
-                <label className="text-xs flex items-center gap-1 cursor-pointer font-medium">
+                <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-ink">
                     <input
                         type="checkbox"
                         checked={isClosed}
-                        onChange={(e) => setIsClosed(e.target.checked)}
+                        onChange={event => setIsClosed(event.target.checked)}
                     />
-                    Cerrar Trazado (closePath)
+                    Cerrar el trazo
                 </label>
             </div>
 
-            {/* Lienzo Interactivo */}
-            <div className="relative border-2 border-dashed border-gray-400 rounded-xl overflow-hidden bg-gray-50 flex justify-center">
+            <div className="mt-4 overflow-hidden rounded-xl border-2 border-dashed border-ink/30 bg-[#f8f6f1]">
                 <canvas
                     ref={canvasRef}
                     width={CANVAS_WIDTH}
                     height={CANVAS_HEIGHT}
-                    onClick={handleCanvasClick}
-                    className="w-full max-w-[450px] h-auto cursor-crosshair touch-none"
+                    onPointerDown={handleCanvasPointerDown}
+                    className="mx-auto block h-auto w-full max-w-[520px] cursor-crosshair touch-none"
+                    role="img"
+                    aria-label="Lienzo para trazar la silueta del huipil"
                 />
             </div>
 
-            {/* Código Generado Automáticamente */}
+            <p className="mt-2 text-[10px] text-muted">
+                {points.length} punto(s) marcados. El primer punto se muestra en verde.
+            </p>
+
             <div className="mt-4">
-                <div className="flex justify-between items-center mb-1">
-                    <span className="text-xs font-bold uppercase tracking-wider text-gray-600">Código JavaScript Generado:</span>
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                        Código generado
+                    </span>
                     <button
-                        onClick={() => navigator.clipboard.writeText(generateCode())}
-                        className="text-xs text-emerald-700 font-bold hover:underline"
+                        type="button"
+                        onClick={copyCode}
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-lg text-[10px] font-bold text-teal transition hover:underline"
                     >
-                        📋 Copiar Código al Portapapeles
+                        {copied ? <Check size={13} /> : <Clipboard size={13} />}
+                        {copied ? "Copiado" : "Copiar código"}
                     </button>
                 </div>
-                <pre className="bg-[#211b18] text-amber-300 p-4 rounded-xl text-xs overflow-x-auto font-mono">
+                <pre className="overflow-x-auto rounded-xl bg-ink p-4 font-mono text-[11px] leading-relaxed text-gold">
                     {generateCode()}
                 </pre>
             </div>

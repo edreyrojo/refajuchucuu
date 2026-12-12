@@ -1,17 +1,20 @@
 {
   "name": "refajuchucuu",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.3.0",
   "type": "module",
+  "description": "Diseñador de huipiles de cadenilla del Istmo de Tehuantepec con colores exactos, materiales y fichas de pedido.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
+    "check": "npm run lint && npm run build",
     "preview": "vite preview"
   },
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "dependencies": {
-    "@tailwindcss/postcss": "^4.3.3",
-    "html-to-image": "^1.11.13",
     "lucide-react": "^1.25.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7"
@@ -21,9 +24,7 @@
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.3",
-    "autoprefixer": "^10.5.4",
     "oxlint": "^1.71.0",
-    "postcss": "^8.5.21",
     "tailwindcss": "^4.3.3",
     "vite": "^8.1.1"
   }

@@ -1,21 +1,69 @@
 @import "tailwindcss";
 
-/* Tus estilos personalizados limpios */
+@theme {
+    --color-ink: #211b18;
+    --color-cream: #f4ead7;
+    --color-paper: #fffdf7;
+    --color-wine: #a52b32;
+    --color-gold: #d19a3e;
+    --color-teal: #1e6d68;
+    --color-muted: #70645a;
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Fraunces", ui-serif, Georgia, serif;
+}
+
+:root {
+    color-scheme: light;
+}
+
 html {
-  background-color: #f4ead7;
-  color: #211b18;
-  font-family: "DM Sans", sans-serif;
-  -webkit-tap-highlight-color: transparent;
+    background-color: #f4ead7;
+    color: #211b18;
+    font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
 }
 
 body {
-  margin: 0;
-  padding: 0;
-  overflow-x: hidden;
-  background-color: #f4ead7;
+    margin: 0;
+    padding: 0;
+    overflow-x: clip;
+    background-color: #f4ead7;
 }
 
 #root {
-  width: 100%;
-  min-height: 100vh;
+    width: 100%;
+    min-height: 100vh;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+input[type="date"] {
+    color-scheme: light;
+}
+
+:focus-visible {
+    outline: 2px solid #a52b32;
+    outline-offset: 2px;
+}
+
+::selection {
+    background: rgba(209, 154, 62, 0.35);
+    color: #211b18;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

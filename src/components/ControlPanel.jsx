@@ -1,159 +1,614 @@
-import React from 'react';
-import { Shirt, Square, Crown, Flower2, Gem, Waves, Download, Check } from 'lucide-react';
+import React, { useState } from "react";
+import {
+    AlertTriangle,
+    Check,
+    ChevronDown,
+    Circle,
+    Download,
+    FileText,
+    Frame,
+    Info,
+    RectangleVertical,
+    Save,
+    Share2,
+    Square
+} from "lucide-react";
+import ColorField from "./ColorField";
+import FrameEditor from "./FrameEditor";
+import {
+    COLOR_PRESETS,
+    FABRIC_MATERIALS,
+    NECKLINE_SHAPES,
+    ORDER_STATUSES,
+    PROPORTIONS,
+    STITCHES,
+    THREAD_MATERIALS,
+    getPresetsForSlot,
+    getSlotDefinitions
+} from "../domain/catalog";
+import { designDiagnostics, frameCountLabel } from "../domain/design";
+import { getGeometry } from "../render/geometry";
+
+const PROPORTION_ICONS = { square: Square, long: RectangleVertical };
+const NECKLINE_ICONS = { round: Circle, square: Square };
+
+function Section({ id, number, title, children, defaultOpen = true, badge = null }) {
+    const [open, setOpen] = useState(defaultOpen);
+
+    return (
+        <section id={id} className="scroll-mt-24 border-t border-dashed border-ink/25">
+            <button
+                type="button"
+                onClick={() => setOpen(value => !value)}
+                aria-expanded={open}
+                className="flex min-h-14 w-full items-center gap-2 px-4 py-3 text-left transition hover:bg-cream/40 sm:px-5"
+            >
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-bold text-paper">
+                    {number}
+                </span>
+                <h3 className="font-display text-sm font-bold text-ink">{title}</h3>
+                {badge}
+                <ChevronDown
+                    size={16}
+                    className={`ml-auto shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
+                />
+            </button>
+            {open && <div className="px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>}
+        </section>
+    );
+}
+
+function ChoiceButton({ active, onClick, icon: Icon, title, subtitle }) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-pressed={active}
+            className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-xl border p-2 text-center transition ${
+                active
+                    ? "border-ink bg-ink text-paper shadow-[3px_3px_0_#d19a3e]"
+                    : "border-ink/30 bg-white/70 text-ink hover:-translate-y-0.5 hover:bg-white"
+            }`}
+        >
+            <Icon size={18} />
+            <span className="text-[11px] font-bold leading-tight">{title}</span>
+            {subtitle && (
+                <span className={`text-[9px] leading-tight ${active ? "text-paper/70" : "text-muted"}`}>
+                    {subtitle}
+                </span>
+            )}
+        </button>
+    );
+}
+
+function SwitchRow({ checked, onChange, title, description }) {
+    return (
+        <button
+            type="button"
+            onClick={() => onChange(!checked)}
+            aria-pressed={checked}
+            className="mt-2 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-ink/20 bg-paper px-3 text-left"
+        >
+            <span>
+                <span className="block text-[11px] font-bold text-ink">{title}</span>
+                <span className="block text-[10px] text-muted">{description}</span>
+            </span>
+            <span
+                className={`relative h-6 w-11 shrink-0 rounded-full border border-ink/40 transition ${
+                    checked ? "bg-teal" : "bg-ink/15"
+                }`}
+            >
+                <span
+                    className={`absolute top-0.5 rounded-full bg-white shadow transition ${
+                        checked ? "left-[22px]" : "left-0.5"
+                    }`}
+                    style={{ height: 18, width: 18 }}
+                />
+            </span>
+        </button>
+    );
+}
+
+function Field({ label, children, hint }) {
+    return (
+        <label className="block">
+            <span className="text-[10px] font-bold uppercase tracking-wide text-muted">{label}</span>
+            <div className="mt-1">{children}</div>
+            {hint && <span className="mt-1 block text-[10px] leading-snug text-muted">{hint}</span>}
+        </label>
+    );
+}
+
+const inputClass =
+    "min-h-10 w-full rounded-lg border border-ink/20 bg-white px-2.5 text-[12px] text-ink outline-none placeholder:text-muted/70 focus:border-wine focus:ring-2 focus:ring-wine/20";
+
+function SaveBadge({ status }) {
+    if (status === "saving") {
+        return (
+            <span className="inline-flex items-center gap-1 rounded-full border border-gold/50 bg-gold/15 px-2.5 py-1 text-[10px] font-bold text-[#7a5412]">
+                Guardando…
+            </span>
+        );
+    }
+
+    if (status === "error") {
+        return (
+            <span className="inline-flex items-center gap-1 rounded-full border border-wine/40 bg-wine/10 px-2.5 py-1 text-[10px] font-bold text-wine">
+                <AlertTriangle size={11} /> No se pudo guardar
+            </span>
+        );
+    }
+
+    if (status === "saved") {
+        return (
+            <span className="inline-flex items-center gap-1 rounded-full border border-teal/30 bg-teal/10 px-2.5 py-1 text-[10px] font-bold text-teal">
+                <Check size={11} /> Guardado aquí
+            </span>
+        );
+    }
+
+    return null;
+}
 
 export default function ControlPanel({
-    template, setTemplate,
-    fabric, setFabric,
-    embroidery, setEmbroidery,
-    primary, setPrimary,
-    secondary, setSecondary,
-    isExporting, success, handleExport
+    design,
+    updateDesign,
+    onSave,
+    onExportSheet,
+    onExportDesign,
+    onShare,
+    busy,
+    saveStatus,
+    onCopyColor
 }) {
+    const slots = getSlotDefinitions(design.patternId);
+    const diagnostics = designDiagnostics(design);
+    const selectedProportion = PROPORTIONS.find(item => item.id === design.proportion) || PROPORTIONS[1];
+    const selectedNeckline = NECKLINE_SHAPES.find(item => item.id === design.neckline.shape) || NECKLINE_SHAPES[0];
+    const frameLayout = getGeometry(design).layout;
+    const hasPanel = design.frames.some(frame => frame.type === "panel");
+    const threadColors = {
+        base: design.threads.base.hex,
+        contrast: design.threads.contrast.hex,
+        accent: design.threads.accent.hex
+    };
+
+    const updateOrder = patch => {
+        updateDesign(previous => ({
+            ...previous,
+            order: { ...previous.order, ...patch }
+        }));
+    };
+
+    const updateNeckline = patch => {
+        updateDesign(previous => ({
+            ...previous,
+            neckline: { ...previous.neckline, ...patch }
+        }));
+    };
+
+    const updateLayout = patch => {
+        updateDesign(previous => ({
+            ...previous,
+            layout: { ...previous.layout, ...patch }
+        }));
+    };
+
     return (
-        <aside className="border-2 border-[#211b18] shadow-[6px_6px_0_rgba(165,43,50,0.18)] bg-white/95 backdrop-blur rounded-[22px] lg:sticky lg:top-6">
-
-            {/* 1. Selección de Modelo */}
+        <aside className="overflow-hidden rounded-[22px] border-2 border-ink bg-white/95 shadow-[6px_6px_0_rgba(165,43,50,0.16)] backdrop-blur">
             <div className="p-4 sm:p-5">
-                <div className="mb-2.5 flex items-center gap-2">
-                    <span className="grid h-6 w-6 place-items-center rounded-full bg-[#211b18] text-[11px] font-bold text-white">1</span>
-                    <h3 className="font-['Fraunces',serif] font-bold text-sm">Silueta de Huipil</h3>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-wine">Diseño actual</p>
+                        <p className="font-mono text-[11px] font-bold text-muted">{design.folio}</p>
+                    </div>
+                    <SaveBadge status={saveStatus} />
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                    <button
-                        type="button"
-                        onClick={() => setTemplate('classic')}
-                        aria-pressed={template === 'classic'}
-                        className="min-h-[64px] border border-[#211b18]/45 rounded-xl p-2 bg-white/55 text-[#211b18] flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-all hover:-translate-y-0.5 aria-pressed:bg-[#211b18] aria-pressed:text-white aria-pressed:shadow-[3px_3px_0px_#d19a3e]"
-                    >
-                        <Shirt size={18} />
-                        <span>Clásico</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setTemplate('square')}
-                        aria-pressed={template === 'square'}
-                        className="min-h-[64px] border border-[#211b18]/45 rounded-xl p-2 bg-white/55 text-[#211b18] flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-all hover:-translate-y-0.5 aria-pressed:bg-[#211b18] aria-pressed:text-white aria-pressed:shadow-[3px_3px_0px_#d19a3e]"
-                    >
-                        <Square size={18} />
-                        <span>Cuadrado</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setTemplate('gala')}
-                        aria-pressed={template === 'gala'}
-                        className="min-h-[64px] border border-[#211b18]/45 rounded-xl p-2 bg-white/55 text-[#211b18] flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-all hover:-translate-y-0.5 aria-pressed:bg-[#211b18] aria-pressed:text-white aria-pressed:shadow-[3px_3px_0px_#d19a3e]"
-                    >
-                        <Crown size={18} />
-                        <span>Gala</span>
-                    </button>
-                </div>
-            </div>
 
-            {/* 2. Color Base de la Tela */}
-            <div className="p-4 sm:p-5 border-t border-dashed border-[#211b18]/30">
-                <div className="mb-2.5 flex items-center gap-2">
-                    <span className="grid h-6 w-6 place-items-center rounded-full bg-[#a52b32] text-[11px] font-bold text-white">2</span>
-                    <h3 className="font-['Fraunces',serif] font-bold text-sm">Color Base de Tela</h3>
-                </div>
-                <div className="flex items-center justify-between gap-3 p-2.5 border border-[#211b18]/25 rounded-xl bg-white/50">
-                    <span className="text-xs font-semibold">Tono Principal</span>
+                <Field label="Nombre del diseño">
                     <input
-                        type="color"
-                        value={fabric}
-                        onChange={(e) => setFabric(e.target.value)}
-                        className="w-[48px] h-[34px] p-0.5 border-2 border-[#211b18] rounded-lg bg-white cursor-pointer"
+                        value={design.name}
+                        onChange={event => updateDesign({ name: event.target.value })}
+                        placeholder="Ej. Huipil de cadenilla para Fernanda"
+                        className={inputClass}
                     />
-                </div>
+                </Field>
             </div>
 
-            {/* 3. Patrón de Bordado */}
-            <div className="p-4 sm:p-5 border-t border-dashed border-[#211b18]/30">
-                <div className="mb-2.5 flex items-center gap-2">
-                    <span className="grid h-6 w-6 place-items-center rounded-full bg-[#d19a3e] text-[11px] font-bold text-[#211b18]">3</span>
-                    <h3 className="font-['Fraunces',serif] font-bold text-sm">Patrón de Bordado</h3>
+            <Section id="seccion-proporcion" number="1" title="Proporción y cuello">
+                <div className="grid grid-cols-2 gap-2">
+                    {PROPORTIONS.map(proportion => (
+                        <ChoiceButton
+                            key={proportion.id}
+                            active={design.proportion === proportion.id}
+                            onClick={() => updateDesign({ proportion: proportion.id })}
+                            icon={PROPORTION_ICONS[proportion.id] || RectangleVertical}
+                            title={proportion.name}
+                            subtitle={proportion.id === "square" ? "Ancho y alto" : "Más larga"}
+                        />
+                    ))}
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                    <button
-                        type="button"
-                        onClick={() => setEmbroidery('floral')}
-                        aria-pressed={embroidery === 'floral'}
-                        className="min-h-[64px] border border-[#211b18]/45 rounded-xl p-2 bg-white/55 text-[#211b18] flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-all hover:-translate-y-0.5 aria-pressed:bg-[#211b18] aria-pressed:text-white aria-pressed:shadow-[3px_3px_0px_#d19a3e]"
-                    >
-                        <Flower2 size={18} />
-                        <span>Floral</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setEmbroidery('geometric')}
-                        aria-pressed={embroidery === 'geometric'}
-                        className="min-h-[64px] border border-[#211b18]/45 rounded-xl p-2 bg-white/55 text-[#211b18] flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-all hover:-translate-y-0.5 aria-pressed:bg-[#211b18] aria-pressed:text-white aria-pressed:shadow-[3px_3px_0px_#d19a3e]"
-                    >
-                        <Gem size={18} />
-                        <span>Geométrico</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setEmbroidery('waves')}
-                        aria-pressed={embroidery === 'waves'}
-                        className="min-h-[64px] border border-[#211b18]/45 rounded-xl p-2 bg-white/55 text-[#211b18] flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-all hover:-translate-y-0.5 aria-pressed:bg-[#211b18] aria-pressed:text-white aria-pressed:shadow-[3px_3px_0px_#d19a3e]"
-                    >
-                        <Waves size={18} />
-                        <span>Olas</span>
-                    </button>
-                </div>
-            </div>
+                <p className="mt-2 rounded-xl border border-ink/15 bg-paper p-2.5 text-[11px] leading-relaxed text-muted">
+                    <strong className="text-ink">{selectedProportion.name}:</strong> {selectedProportion.description}
+                </p>
 
-            {/* 4. Colores de Hilos */}
-            <div className="p-4 sm:p-5 border-t border-dashed border-[#211b18]/30">
-                <div className="mb-2.5 flex items-center gap-2">
-                    <span className="grid h-6 w-6 place-items-center rounded-full bg-[#1e6d68] text-[11px] font-bold text-white">4</span>
-                    <h3 className="font-['Fraunces',serif] font-bold text-sm">Colores de Hilo</h3>
+                <p className="mt-3 text-[10px] font-bold uppercase tracking-wide text-muted">Escote</p>
+                <div className="mt-1 grid grid-cols-2 gap-2">
+                    {NECKLINE_SHAPES.map(shape => (
+                        <ChoiceButton
+                            key={shape.id}
+                            active={design.neckline.shape === shape.id}
+                            onClick={() => updateNeckline({ shape: shape.id })}
+                            icon={NECKLINE_ICONS[shape.id] || Circle}
+                            title={shape.name}
+                        />
+                    ))}
                 </div>
-                <div className="grid gap-2">
-                    <div className="flex items-center justify-between gap-3 p-2.5 border border-[#211b18]/25 rounded-xl bg-white/50">
-                        <span className="text-xs font-semibold">Hilo Principal</span>
-                        <input
-                            type="color"
-                            value={primary}
-                            onChange={(e) => setPrimary(e.target.value)}
-                            className="w-[48px] h-[34px] p-0.5 border-2 border-[#211b18] rounded-lg bg-white cursor-pointer"
+
+                <SwitchRow
+                    checked={design.neckline.slit}
+                    onChange={value => updateNeckline({ slit: value })}
+                    title="Abertura vertical corta"
+                    description="Una ranura breve bajo el cuello, como en el huipil tradicional."
+                />
+
+                <div className="mt-3 border-t border-dashed border-ink/15 pt-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-muted">Borda del cuello</p>
+                    <div className="mt-2">
+                        <ColorField
+                            label="Hilo del cuello"
+                            hint="Contorno del escote y de la abertura. Es una zona con color propio."
+                            color={design.neckline.color}
+                            onChange={color => updateNeckline({ color })}
+                            presets={COLOR_PRESETS.accent}
+                            materials={THREAD_MATERIALS}
+                            materialLabel="Tipo de hilo"
+                            compareWith={design.fabric.hex}
+                            onCopy={onCopyColor}
                         />
                     </div>
-                    <div className="flex items-center justify-between gap-3 p-2.5 border border-[#211b18]/25 rounded-xl bg-white/50">
-                        <span className="text-xs font-semibold">Hilo Secundario</span>
-                        <input
-                            type="color"
-                            value={secondary}
-                            onChange={(e) => setSecondary(e.target.value)}
-                            className="w-[48px] h-[34px] p-0.5 border-2 border-[#211b18] rounded-lg bg-white cursor-pointer"
-                        />
-                    </div>
-                </div>
-            </div>
 
-            {/* Botón de Exportar / Descargar */}
-            <div className="p-4 sm:p-5 border-t border-dashed border-[#211b18]/30">
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                        <Field label="Puntada">
+                            <select
+                                value={design.neckline.stitch}
+                                onChange={event => updateNeckline({ stitch: event.target.value })}
+                                className={inputClass}
+                            >
+                                {STITCHES.map(stitch => (
+                                    <option key={stitch.id} value={stitch.id}>{stitch.name}</option>
+                                ))}
+                            </select>
+                        </Field>
+                        <Field label={`Grosor: ${design.neckline.thickness} px`}>
+                            <input
+                                type="range"
+                                min="4"
+                                max="24"
+                                step="1"
+                                value={design.neckline.thickness}
+                                onChange={event => updateNeckline({ thickness: Number(event.target.value) })}
+                                className="mt-2 w-full accent-wine"
+                                aria-label="Grosor del cuello"
+                            />
+                        </Field>
+                    </div>
+
+                    <p className="mt-2 rounded-xl border border-teal/25 bg-teal/10 p-2.5 text-[10px] leading-relaxed text-teal">
+                        El cuello no depende de los marcos: tiene su propia puntada, grosor y color.
+                    </p>
+                </div>
+
+                <SwitchRow
+                    checked={design.includeSkirt}
+                    onChange={value => updateDesign({ includeSkirt: value })}
+                    title="Incluir falda coordinada"
+                    description="Se deja para una etapa posterior; no afecta el huipil."
+                />
+
+                <p className="mt-2 text-[10px] leading-snug text-muted">
+                    Cuello seleccionado: <strong className="text-ink">{selectedNeckline.name}</strong>
+                    {design.neckline.slit ? " con abertura vertical" : " sin abertura"}.
+                </p>
+            </Section>
+
+            <Section id="seccion-tela" number="2" title="Color base de la tela">
+                <ColorField
+                    label="Tela del huipil"
+                    hint="Base del huipil. Se guarda con HEX, nombre y referencia."
+                    color={design.fabric}
+                    onChange={fabric => updateDesign({ fabric })}
+                    presets={COLOR_PRESETS.fabric}
+                    materials={FABRIC_MATERIALS}
+                    materialLabel="Tipo de tela"
+                    onCopy={onCopyColor}
+                />
+            </Section>
+
+            <Section
+                id="seccion-marcos"
+                number="3"
+                title="Marcos de bordado"
+                badge={
+                    <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[9px] font-bold text-[#7a5412]">
+                        {frameCountLabel(design.frames.length)}
+                    </span>
+                }
+            >
+                    {frameLayout && (
+                        <div className="mb-2 rounded-xl border border-teal/25 bg-teal/10 p-2.5 text-[10px] leading-relaxed text-teal">
+                            <strong>Área libre central:</strong>{" "}
+                            {Math.round(frameLayout.clear.w)} × {Math.round(frameLayout.clear.h)} unidades.
+                            Se recalcula al cambiar marcos, márgenes y proporción.
+                        </div>
+                    )}
+
+                    <FrameEditor
+                        frames={design.frames}
+                        threadColors={threadColors}
+                        onChange={frames => updateDesign({ frames })}
+                    />
+
+                    {hasPanel && (
+                        <div className="mt-3 rounded-xl border border-ink/15 bg-paper p-2.5">
+                            <p className="text-[10px] font-bold uppercase tracking-wide text-muted">
+                                Área libre del panel
+                            </p>
+
+                            <label className="mt-2 block">
+                                <span className="flex items-center justify-between text-[10px] font-semibold text-muted">
+                                    Ancho{" "}
+                                    <span className="font-mono text-ink">
+                                        {Math.round(design.layout.clearWidth * 100)}%
+                                    </span>
+                                </span>
+                                <input
+                                    type="range"
+                                    min="15"
+                                    max="60"
+                                    step="1"
+                                    value={Math.round(design.layout.clearWidth * 100)}
+                                    onChange={event => updateLayout({ clearWidth: Number(event.target.value) / 100 })}
+                                    className="mt-1 w-full accent-wine"
+                                    aria-label="Ancho del área libre del panel"
+                                />
+                            </label>
+
+                            <label className="mt-1 block">
+                                <span className="flex items-center justify-between text-[10px] font-semibold text-muted">
+                                    Alto{" "}
+                                    <span className="font-mono text-ink">
+                                        {Math.round(design.layout.clearHeight * 100)}%
+                                    </span>
+                                </span>
+                                <input
+                                    type="range"
+                                    min="15"
+                                    max="60"
+                                    step="1"
+                                    value={Math.round(design.layout.clearHeight * 100)}
+                                    onChange={event => updateLayout({ clearHeight: Number(event.target.value) / 100 })}
+                                    className="mt-1 w-full accent-wine"
+                                    aria-label="Alto del área libre del panel"
+                                />
+                            </label>
+
+                            <label className="mt-1 block">
+                                <span className="flex items-center justify-between text-[10px] font-semibold text-muted">
+                                    Posición vertical{" "}
+                                    <span className="font-mono text-ink">
+                                        {Math.round(design.layout.clearOffsetY * 100)}%
+                                    </span>
+                                </span>
+                                <input
+                                    type="range"
+                                    min="-30"
+                                    max="30"
+                                    step="1"
+                                    value={Math.round(design.layout.clearOffsetY * 100)}
+                                    onChange={event => updateLayout({ clearOffsetY: Number(event.target.value) / 100 })}
+                                    className="mt-1 w-full accent-wine"
+                                    aria-label="Posición vertical del área libre"
+                                />
+                            </label>
+                        </div>
+                    )}
+
+                    <div className="mt-3 rounded-xl border border-ink/15 bg-paper p-2.5">
+                        <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-muted">
+                            <Frame size={13} /> Márgenes limpios
+                        </p>
+
+                        <label className="mt-2 block">
+                            <span className="flex items-center justify-between text-[10px] font-semibold text-muted">
+                                Costados <span className="font-mono text-ink">{design.layout.sideMargin} px</span>
+                            </span>
+                            <input
+                                type="range"
+                                min="10"
+                                max="60"
+                                step="1"
+                                value={design.layout.sideMargin}
+                                onChange={event => updateLayout({ sideMargin: Number(event.target.value) })}
+                                className="mt-1 w-full accent-wine"
+                                aria-label="Margen limpio de los costados"
+                            />
+                        </label>
+
+                        <label className="mt-1 block">
+                            <span className="flex items-center justify-between text-[10px] font-semibold text-muted">
+                                Inferior <span className="font-mono text-ink">{design.layout.bottomMargin} px</span>
+                            </span>
+                            <input
+                                type="range"
+                                min="10"
+                                max="100"
+                                step="1"
+                                value={design.layout.bottomMargin}
+                                onChange={event => updateLayout({ bottomMargin: Number(event.target.value) })}
+                                className="mt-1 w-full accent-wine"
+                                aria-label="Margen limpio inferior"
+                            />
+                        </label>
+                    </div>
+                </Section>
+
+            <Section
+                id="seccion-hilos"
+                number="4"
+                title="Colores de hilo"
+                defaultOpen={false}
+                badge={
+                    <span className="rounded-full bg-teal/10 px-2 py-0.5 text-[9px] font-bold text-teal">
+                        {slots.length} hilos
+                    </span>
+                }
+            >
+                <div className="grid gap-2.5">
+                    {slots.map(slot => (
+                        <ColorField
+                            key={slot.key}
+                            label={slot.label}
+                            hint={slot.hint}
+                            color={design.threads[slot.key]}
+                            onChange={color => updateDesign(previous => ({
+                                ...previous,
+                                threads: { ...previous.threads, [slot.key]: color }
+                            }))}
+                            presets={getPresetsForSlot(slot.key)}
+                            materials={THREAD_MATERIALS}
+                            materialLabel="Tipo de hilo"
+                            compareWith={design.fabric.hex}
+                            onCopy={onCopyColor}
+                        />
+                    ))}
+                </div>
+
+                <div className="mt-2.5">
+                    {diagnostics.length === 0 ? (
+                        <p className="flex items-start gap-2 rounded-xl border border-teal/30 bg-teal/10 p-2.5 text-[11px] leading-relaxed text-teal">
+                            <Check size={14} className="mt-0.5 shrink-0" />
+                            La paleta tiene contraste suficiente entre tela, hilos y cuello. Confirma de todos modos con la muestra física.
+                        </p>
+                    ) : (
+                        <ul className="grid gap-1.5">
+                            {diagnostics.map((message, index) => (
+                                <li
+                                    key={`${message.text}-${index}`}
+                                    className={`flex items-start gap-2 rounded-xl border p-2.5 text-[11px] leading-relaxed ${
+                                        message.level === "warn"
+                                            ? "border-gold/50 bg-gold/15 text-[#7a5412]"
+                                            : "border-teal/25 bg-teal/10 text-teal"
+                                    }`}
+                                >
+                                    {message.level === "warn" ? (
+                                        <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+                                    ) : (
+                                        <Info size={14} className="mt-0.5 shrink-0" />
+                                    )}
+                                    {message.text}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            </Section>
+
+            <Section id="seccion-pedido" number="5" title="Datos del pedido" defaultOpen={false}>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <Field label="Clienta">
+                        <input
+                            value={design.order.customer}
+                            onChange={event => updateOrder({ customer: event.target.value })}
+                            placeholder="Nombre de la clienta"
+                            className={inputClass}
+                        />
+                    </Field>
+                    <Field label="Contacto">
+                        <input
+                            value={design.order.contact}
+                            onChange={event => updateOrder({ contact: event.target.value })}
+                            placeholder="WhatsApp o teléfono"
+                            className={inputClass}
+                        />
+                    </Field>
+                    <Field label="Fecha de entrega">
+                        <input
+                            type="date"
+                            value={design.order.dueDate}
+                            onChange={event => updateOrder({ dueDate: event.target.value })}
+                            className={inputClass}
+                        />
+                    </Field>
+                    <Field label="Estado">
+                        <select
+                            value={design.order.status}
+                            onChange={event => updateOrder({ status: event.target.value })}
+                            className={inputClass}
+                        >
+                            {ORDER_STATUSES.map(status => (
+                                <option key={status.id} value={status.id}>{status.label}</option>
+                            ))}
+                        </select>
+                    </Field>
+                </div>
+                <div className="mt-3">
+                    <Field label="Notas para la bordadora" hint="Medidas, adaptaciones, tipo de manga o cualquier acuerdo con la clienta.">
+                        <textarea
+                            value={design.order.notes}
+                            onChange={event => updateOrder({ notes: event.target.value })}
+                            rows={3}
+                            placeholder="Ej. Manga tres cuartos, largo 60 cm, entregar antes del 20 de mayo."
+                            className={`${inputClass} min-h-[84px] resize-y py-2`}
+                        />
+                    </Field>
+                </div>
+            </Section>
+
+            <div className="border-t border-dashed border-ink/25 p-4 sm:p-5">
                 <button
                     type="button"
-                    onClick={handleExport}
-                    disabled={isExporting}
-                    className="w-full min-h-[50px] border-2 border-[#211b18] rounded-xl bg-[#211b18] text-[#fffaf0] shadow-[4px_4px_0_#211b18] flex items-center justify-center gap-2 font-bold text-xs sm:text-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0_#211b18] active:translate-x-1 active:translate-y-1 active:shadow-none disabled:opacity-70 disabled:cursor-wait"
+                    onClick={onSave}
+                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-ink bg-ink text-xs font-bold text-paper shadow-[4px_4px_0_#211b18] transition hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0_#211b18] active:translate-x-1 active:translate-y-1 active:shadow-none sm:text-sm"
                 >
-                    <Download size={18} />
-                    <span>{isExporting ? 'Generando Imagen...' : 'Guardar Plantilla como Imagen'}</span>
+                    <Save size={17} />
+                    Guardar diseño en este dispositivo
                 </button>
 
-                {success && (
-                    <div className="mt-2.5 border border-[#1e6d68] bg-[#1e6d68]/10 rounded-xl p-2.5 text-center text-xs font-semibold text-[#1e6d68] flex items-center justify-center gap-1.5" role="status">
-                        <Check size={15} /> ¡Plantilla guardada con éxito en tu dispositivo!
-                    </div>
-                )}
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                    <button
+                        type="button"
+                        onClick={onExportSheet}
+                        disabled={busy}
+                        className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-ink/35 bg-white px-2 text-[11px] font-bold text-ink transition hover:bg-cream disabled:cursor-wait disabled:opacity-60"
+                    >
+                        <FileText size={15} />
+                        {busy ? "Generando…" : "Ficha PNG"}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onShare}
+                        disabled={busy}
+                        className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-ink/35 bg-white px-2 text-[11px] font-bold text-ink transition hover:bg-cream disabled:cursor-wait disabled:opacity-60"
+                    >
+                        <Share2 size={15} />
+                        Compartir
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onExportDesign}
+                        disabled={busy}
+                        className="col-span-2 flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-ink/20 bg-paper px-2 text-[11px] font-bold text-ink transition hover:bg-cream disabled:cursor-wait disabled:opacity-60"
+                    >
+                        <Download size={15} />
+                        Descargar solo el huipil (PNG)
+                    </button>
+                </div>
 
-                <p className="mt-2.5 text-center text-[11px] text-[#766a60] leading-relaxed">
-                    Envía esta imagen a tus artesanas para asegurar los tonos exactos del bordado.
+                <p className="mt-2.5 text-center text-[10px] leading-relaxed text-muted">
+                    La ficha incluye HEX, nombres, referencias, marcos, cuello y datos del pedido. Es la que conviene enviar a la bordadora.
                 </p>
             </div>
-
         </aside>
     );
 }

@@ -1,0 +1,32 @@
+{
+  "name": "Refaju Chucuu",
+  "short_name": "Refaju",
+  "description": "Diseñador de huipiles de cadenilla del Istmo de Tehuantepec con colores exactos, materiales y fichas de pedido.",
+  "lang": "es-MX",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4ead7",
+  "theme_color": "#a52b32",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
