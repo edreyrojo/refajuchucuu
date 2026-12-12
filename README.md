@@ -48,6 +48,24 @@ compartida:
 - Exportación de la ficha técnica y de la imagen del huipil en PNG.
 - Compartir la ficha con la Web Share API en móviles compatibles.
 - Interfaz táctil con barra de acciones fija en móvil y panel lateral en escritorio.
+- Flujo guiado en 5 pasos: Forma, Tela, Hilos, Marcos y Pedido.
+- Barra de pasos con progreso, pasos completados y botones Anterior/Siguiente.
+- Solo se muestra el paso activo; la barra de pasos se mantiene visible al desplazarse.
+- Al tocar el cuello, la tela o un marco en la vista previa, se abre el paso correspondiente.
+
+## Flujo de trabajo
+
+La app está pensada para trabajarse en orden:
+
+1. **Forma:** proporción, escote, abertura y borda del cuello.
+2. **Tela:** color base y tipo de tela.
+3. **Hilos:** los tres hilos base, contraste y acento, con sus referencias y diagnóstico de contraste.
+4. **Marcos:** marcos concéntricos, bandas diagonales o panel, área libre y márgenes.
+5. **Pedido:** clienta, contacto, fecha de entrega, estado y notas.
+
+La barra de pasos permite regresar o saltar a cualquier paso. Los botones Anterior y Siguiente
+llevan el flujo de forma lineal. Solo se muestra el contenido del paso activo para reducir
+distracciones.
 
 ## Stack
 

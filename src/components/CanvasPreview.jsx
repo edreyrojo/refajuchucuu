@@ -263,7 +263,7 @@ export default function CanvasPreview({ design, onToggleTexture, onSelectZone })
             && logicalY >= opening.y - padding
             && logicalY <= opening.y + opening.h + padding
         ) {
-            onSelectZone("seccion-proporcion");
+            onSelectZone("forma");
             return;
         }
 
@@ -272,11 +272,11 @@ export default function CanvasPreview({ design, onToggleTexture, onSelectZone })
 
         if (inside(point, geometry.body)) {
             if (inside(point, layout.panel)) {
-                onSelectZone("seccion-marcos");
+                onSelectZone("marcos");
                 return;
             }
 
-            onSelectZone("seccion-tela");
+            onSelectZone("tela");
         }
     };
 

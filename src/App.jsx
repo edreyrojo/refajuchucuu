@@ -32,6 +32,7 @@ export default function App() {
     const [busy, setBusy] = useState(false);
     const [notice, setNotice] = useState(null);
     const [showTracer, setShowTracer] = useState(false);
+    const [activeStep, setActiveStep] = useState(0);
 
     const workspaceRef = useRef(workspace);
     const touchedRef = useRef(false);
@@ -116,6 +117,7 @@ export default function App() {
         touchedRef.current = false;
         setTab("design");
         setShowTracer(false);
+        setActiveStep(0);
         notify("Diseño nuevo listo para trabajar.");
     };
 
@@ -128,6 +130,7 @@ export default function App() {
         touchedRef.current = false;
         setTab("design");
         setShowTracer(false);
+        setActiveStep(0);
         notify(`Diseño "${saved.name}" abierto.`);
     };
 
@@ -153,6 +156,7 @@ export default function App() {
         setDesign(copy);
         touchedRef.current = false;
         setTab("design");
+        setActiveStep(0);
         notify("Copia creada y abierta.");
     };
 
@@ -167,6 +171,7 @@ export default function App() {
             next.draft = fresh;
             setDesign(fresh);
             touchedRef.current = false;
+            setActiveStep(0);
         }
 
         persist(next);
@@ -219,6 +224,7 @@ export default function App() {
 
         setTab("design");
         setShowTracer(false);
+        setActiveStep(0);
         notify(`Paleta "${palette.name}" aplicada al diseño actual.`);
     };
 
@@ -317,6 +323,7 @@ export default function App() {
             if (useImportedDraft) {
                 setDesign(imported.draft);
                 touchedRef.current = false;
+                setActiveStep(0);
             }
 
             notify(`Respaldo importado: ${imported.designs.length} diseño(s).`);
@@ -342,22 +349,23 @@ export default function App() {
         setTab(nextTab);
     };
 
-    const focusSection = useCallback(sectionId => {
+    const focusStep = useCallback(index => {
         setTab("design");
         setShowTracer(false);
+        setActiveStep(index);
 
         window.setTimeout(() => {
-            const section = document.getElementById(sectionId);
-            if (!section) return;
-
-            const closedToggle = section.querySelector('button[aria-expanded="false"]');
-            if (closedToggle) closedToggle.click();
-
-            window.setTimeout(() => {
-                section.scrollIntoView({ behavior: "smooth", block: "start" });
-            }, 90);
-        }, 120);
+            document.getElementById("panel-diseno")?.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        }, 90);
     }, []);
+
+    const focusZone = useCallback(zone => {
+        const steps = { forma: 0, tela: 1, hilos: 2, marcos: 3, pedido: 4 };
+        focusStep(steps[zone] ?? 0);
+    }, [focusStep]);
 
     const openTracer = () => {
         setShowTracer(true);
@@ -397,7 +405,7 @@ export default function App() {
                                     <CanvasPreview
                                         design={design}
                                         onToggleTexture={value => updateDesign({ texture: value })}
-                                        onSelectZone={focusSection}
+                                        onSelectZone={focusZone}
                                     />
                                 </div>
 
@@ -412,6 +420,8 @@ export default function App() {
                                         busy={busy}
                                         saveStatus={saveStatus}
                                         onCopyColor={copyColor}
+                                        activeStep={activeStep}
+                                        onStepChange={focusStep}
                                     />
                                 </div>
                             </div>

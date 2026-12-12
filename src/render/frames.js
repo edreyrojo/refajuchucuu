@@ -11,36 +11,40 @@ function edgeWidthFor(thickness) {
     return Math.max(2.2, Math.min(7, thickness * 0.18));
 }
 
-function openBandPath(rect, thickness) {
+function openBandPath(rect, thickness, topY) {
     const { x, y, w, h } = rect;
     const t = Math.min(thickness, w / 2, h / 2);
+    const bottom = y + h;
+    const top = Math.min(topY, y);
     const path = new Path2D();
 
-    path.moveTo(x, y);
-    path.lineTo(x, y + h);
-    path.lineTo(x + w, y + h);
-    path.lineTo(x + w, y);
-    path.lineTo(x + w - t, y);
-    path.lineTo(x + w - t, y + h - t);
-    path.lineTo(x + t, y + h - t);
-    path.lineTo(x + t, y);
+    path.moveTo(x, top);
+    path.lineTo(x, bottom);
+    path.lineTo(x + w, bottom);
+    path.lineTo(x + w, top);
+    path.lineTo(x + w - t, top);
+    path.lineTo(x + w - t, bottom - t);
+    path.lineTo(x + t, bottom - t);
+    path.lineTo(x + t, top);
     path.closePath();
 
     return path;
 }
 
-function uLinePoints(rect, offset) {
+function uLinePoints(rect, offset, topY) {
     const { x, y, w, h } = rect;
     const o = Math.min(offset, w / 2, h / 2);
+    const bottom = y + h;
+
     return [
-        [x + o, y],
-        [x + o, y + h - o],
-        [x + w - o, y + h - o],
-        [x + w - o, y]
+        [x + o, Math.min(topY, y)],
+        [x + o, bottom - o],
+        [x + w - o, bottom - o],
+        [x + w - o, Math.min(topY, y)]
     ];
 }
 
-function drawBandEdges(ctx, frame, colors, detailed) {
+function drawBandEdges(ctx, frame, colors, detailed, topY) {
     const { outer, inner } = frame;
     const { outline } = colors;
     const thickness = frame.def.thickness;
@@ -50,7 +54,7 @@ function drawBandEdges(ctx, frame, colors, detailed) {
     if (open) {
         drawStitchPath(
             ctx,
-            uLinePoints(outer, 0),
+            uLinePoints(outer, 0, topY),
             outline,
             edgeWidthFor(thickness),
             stitch,
@@ -59,7 +63,7 @@ function drawBandEdges(ctx, frame, colors, detailed) {
         );
         drawStitchPath(
             ctx,
-            uLinePoints(outer, thickness),
+            uLinePoints(outer, thickness, topY),
             outline,
             Math.max(1.8, edgeWidthFor(thickness) * 0.7),
             stitch,
@@ -80,7 +84,7 @@ function drawBandEdges(ctx, frame, colors, detailed) {
     }
 }
 
-function drawDiagonalBand(ctx, frame, colors, detailed) {
+function drawDiagonalBand(ctx, frame, colors, detailed, topY) {
     const { outer, inner } = frame;
     const { outline, fill, accent } = colors;
     const thickness = frame.def.thickness;
@@ -89,19 +93,22 @@ function drawDiagonalBand(ctx, frame, colors, detailed) {
     if (outer.w <= 0 || outer.h <= 0 || inner.w <= 0 || inner.h <= 0) return;
 
     const band = open
-        ? openBandPath(outer, thickness)
+        ? openBandPath(outer, thickness, topY)
         : (() => {
             const path = new Path2D();
             path.rect(outer.x, outer.y, outer.w, outer.h);
             path.rect(inner.x, inner.y, inner.w, inner.h);
             return path;
         })();
+    const lattice = open
+        ? { ...outer, y: Math.min(topY, outer.y), h: outer.y + outer.h - Math.min(topY, outer.y) }
+        : outer;
 
     ctx.save();
     if (open) ctx.clip(band);
     else ctx.clip(band, "evenodd");
     ctx.fillStyle = withAlpha(fill, 0.1);
-    ctx.fillRect(outer.x, outer.y, outer.w, outer.h);
+    ctx.fillRect(lattice.x, lattice.y, lattice.w, lattice.h);
 
     const spacing = Math.max(8, thickness * 0.3);
     const lineWidth = Math.max(1.6, Math.min(3.2, thickness * 0.075));
@@ -111,25 +118,25 @@ function drawDiagonalBand(ctx, frame, colors, detailed) {
     ctx.lineCap = "round";
 
     ctx.strokeStyle = outline;
-    for (let start = outer.x - outer.h; start <= outer.x + outer.w + outer.h; start += spacing) {
+    for (let start = lattice.x - lattice.h; start <= lattice.x + lattice.w + lattice.h; start += spacing) {
         ctx.beginPath();
-        ctx.moveTo(start, outer.y);
-        ctx.lineTo(start + outer.h, outer.y + outer.h);
+        ctx.moveTo(start, lattice.y);
+        ctx.lineTo(start + lattice.h, lattice.y + lattice.h);
         ctx.stroke();
     }
 
     ctx.strokeStyle = fill;
-    for (let start = outer.x - outer.h; start <= outer.x + outer.w + outer.h; start += spacing) {
+    for (let start = lattice.x - lattice.h; start <= lattice.x + lattice.w + lattice.h; start += spacing) {
         ctx.beginPath();
-        ctx.moveTo(start + outer.h, outer.y);
-        ctx.lineTo(start, outer.y + outer.h);
+        ctx.moveTo(start + lattice.h, lattice.y);
+        ctx.lineTo(start, lattice.y + lattice.h);
         ctx.stroke();
     }
 
     const accentStep = spacing * 1.7;
     ctx.fillStyle = accent;
-    for (let x = outer.x + spacing * 0.5; x <= outer.x + outer.w; x += accentStep) {
-        for (let y = outer.y + spacing * 0.5; y <= outer.y + outer.h; y += accentStep) {
+    for (let x = lattice.x + spacing * 0.5; x <= lattice.x + lattice.w; x += accentStep) {
+        for (let y = lattice.y + spacing * 0.5; y <= lattice.y + lattice.h; y += accentStep) {
             ctx.save();
             ctx.translate(x, y);
             ctx.rotate(Math.PI / 4);
@@ -141,10 +148,10 @@ function drawDiagonalBand(ctx, frame, colors, detailed) {
     ctx.restore();
     ctx.restore();
 
-    drawBandEdges(ctx, frame, colors, detailed);
+    drawBandEdges(ctx, frame, colors, detailed, topY);
 }
 
-function drawConcentricBand(ctx, frame, colors, detailed) {
+function drawConcentricBand(ctx, frame, colors, detailed, topY) {
     const { outer, inner } = frame;
     const { outline, fill } = colors;
     const thickness = frame.def.thickness;
@@ -154,26 +161,29 @@ function drawConcentricBand(ctx, frame, colors, detailed) {
     if (outer.w <= 0 || outer.h <= 0 || inner.w <= 0 || inner.h <= 0) return;
 
     const band = open
-        ? openBandPath(outer, thickness)
+        ? openBandPath(outer, thickness, topY)
         : (() => {
             const path = new Path2D();
             path.rect(outer.x, outer.y, outer.w, outer.h);
             path.rect(inner.x, inner.y, inner.w, inner.h);
             return path;
         })();
+    const fillTop = open ? Math.min(topY, outer.y) : outer.y;
 
     ctx.save();
     if (open) ctx.clip(band);
     else ctx.clip(band, "evenodd");
     ctx.fillStyle = withAlpha(fill, 0.09);
-    ctx.fillRect(outer.x, outer.y, outer.w, outer.h);
+    ctx.fillRect(outer.x, fillTop, outer.w, outer.y + outer.h - fillTop);
 
     const lineCount = Math.max(1, Math.round(thickness / 9));
     const lineWidth = Math.max(1.7, Math.min(5, thickness * 0.14));
 
     for (let index = 0; index < lineCount; index += 1) {
         const offset = ((index + 0.5) / lineCount) * thickness;
-        const points = open ? uLinePoints(outer, offset) : rectPoints(insetRect(outer, offset));
+        const points = open
+            ? uLinePoints(outer, offset, topY)
+            : rectPoints(insetRect(outer, offset));
         drawStitchPath(
             ctx,
             points,
@@ -187,7 +197,7 @@ function drawConcentricBand(ctx, frame, colors, detailed) {
 
     ctx.restore();
 
-    drawBandEdges(ctx, frame, colors, detailed);
+    drawBandEdges(ctx, frame, colors, detailed, topY);
 }
 
 function drawFrameAccents(ctx, frame, colors, detailed) {
@@ -357,6 +367,7 @@ function drawPanelBand(ctx, frame, colors, detailed) {
 
 export function drawCadenillaFrames(ctx, { geometry, palette, flat }) {
     const detailed = !flat;
+    const topY = geometry.body.y;
 
     geometry.layout.frames.forEach(frame => {
         const colors = {
@@ -368,9 +379,9 @@ export function drawCadenillaFrames(ctx, { geometry, palette, flat }) {
         if (frame.def.type === "panel") {
             drawPanelBand(ctx, frame, colors, detailed);
         } else if (frame.def.type === "diagonal") {
-            drawDiagonalBand(ctx, frame, colors, detailed);
+            drawDiagonalBand(ctx, frame, colors, detailed, topY);
         } else {
-            drawConcentricBand(ctx, frame, colors, detailed);
+            drawConcentricBand(ctx, frame, colors, detailed, topY);
         }
 
         if (frame.def.type !== "panel") {

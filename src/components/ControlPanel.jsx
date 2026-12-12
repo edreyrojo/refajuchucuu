@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React from "react";
 import {
     AlertTriangle,
     Check,
-    ChevronDown,
+    ChevronLeft,
+    ChevronRight,
     Circle,
     Download,
     FileText,
@@ -31,29 +32,113 @@ import { getGeometry } from "../render/geometry";
 
 const PROPORTION_ICONS = { square: Square, long: RectangleVertical };
 const NECKLINE_ICONS = { round: Circle, square: Square };
+const STEPS = [
+    { key: "forma", label: "Forma", full: "Forma y cuello", number: "1" },
+    { key: "tela", label: "Tela", full: "Color base de la tela", number: "2" },
+    { key: "hilos", label: "Hilos", full: "Colores de hilo", number: "3" },
+    { key: "marcos", label: "Marcos", full: "Marcos de bordado", number: "4" },
+    { key: "pedido", label: "Pedido", full: "Datos del pedido", number: "5" }
+];
 
-function Section({ id, number, title, children, defaultOpen = true, badge = null }) {
-    const [open, setOpen] = useState(defaultOpen);
+function StepBar({ activeStep, onStepChange }) {
+    return (
+        <div className="sticky top-[calc(env(safe-area-inset-top)+3.75rem)] z-20 border-y border-ink/15 bg-paper/95 px-4 py-2.5 backdrop-blur sm:px-5 md:top-0">
+            <div className="flex items-center justify-between gap-2">
+                <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-muted">
+                    Paso {activeStep + 1} de {STEPS.length}
+                </p>
+                <p className="truncate text-[10px] font-bold text-ink">{STEPS[activeStep].full}</p>
+            </div>
+
+            <nav className="mt-2 grid grid-cols-5 gap-1" aria-label="Pasos del diseño">
+                {STEPS.map((step, index) => {
+                    const active = index === activeStep;
+                    const done = index < activeStep;
+
+                    return (
+                        <button
+                            key={step.key}
+                            type="button"
+                            aria-current={active ? "step" : undefined}
+                            title={step.full}
+                            onClick={() => onStepChange(index)}
+                            className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg border px-0.5 text-center transition ${
+                                active
+                                    ? "border-ink bg-ink text-paper shadow-sm"
+                                    : done
+                                        ? "border-teal/40 bg-teal/10 text-teal"
+                                        : "border-ink/15 bg-white/70 text-muted hover:bg-cream"
+                            }`}
+                        >
+                            <span className={`grid h-4 w-4 place-items-center rounded-full text-[8px] font-bold ${
+                                active ? "bg-paper text-ink" : done ? "bg-teal text-paper" : "bg-cream text-ink"
+                            }`}>
+                                {done ? <Check size={9} /> : index + 1}
+                            </span>
+                            <span className="truncate text-[8px] font-bold leading-none sm:text-[9px]">
+                                {step.label}
+                            </span>
+                        </button>
+                    );
+                })}
+            </nav>
+
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-ink/10">
+                <div
+                    className="h-full rounded-full bg-wine transition-all"
+                    style={{ width: `${((activeStep + 1) / STEPS.length) * 100}%` }}
+                />
+            </div>
+        </div>
+    );
+}
+
+function StepNav({ activeStep, onStepChange }) {
+    const isFirst = activeStep === 0;
+    const isLast = activeStep === STEPS.length - 1;
+
+    return (
+        <div className="flex items-center justify-between gap-2 border-t border-dashed border-ink/15 px-4 py-3 sm:px-5">
+            <button
+                type="button"
+                onClick={() => onStepChange(activeStep - 1)}
+                disabled={isFirst}
+                className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-ink/25 bg-white px-3 text-[11px] font-bold text-ink transition hover:bg-cream disabled:cursor-not-allowed disabled:opacity-35"
+            >
+                <ChevronLeft size={14} />
+                Anterior
+            </button>
+
+            <span className="text-[9px] font-semibold text-muted">
+                {activeStep + 1} / {STEPS.length}
+            </span>
+
+            <button
+                type="button"
+                onClick={() => onStepChange(activeStep + 1)}
+                disabled={isLast}
+                className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-ink bg-ink px-3 text-[11px] font-bold text-paper transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-35"
+            >
+                {isLast ? "Fin" : "Siguiente"}
+                {!isLast && <ChevronRight size={14} />}
+            </button>
+        </div>
+    );
+}
+
+function Section({ id, active, number, title, badge = null, children }) {
+    if (!active) return null;
 
     return (
         <section id={id} className="scroll-mt-24 border-t border-dashed border-ink/25">
-            <button
-                type="button"
-                onClick={() => setOpen(value => !value)}
-                aria-expanded={open}
-                className="flex min-h-14 w-full items-center gap-2 px-4 py-3 text-left transition hover:bg-cream/40 sm:px-5"
-            >
+            <div className="flex min-h-14 items-center gap-2 px-4 py-3 sm:px-5">
                 <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-bold text-paper">
                     {number}
                 </span>
                 <h3 className="font-display text-sm font-bold text-ink">{title}</h3>
                 {badge}
-                <ChevronDown
-                    size={16}
-                    className={`ml-auto shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
-                />
-            </button>
-            {open && <div className="px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>}
+            </div>
+            <div className="px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
         </section>
     );
 }
@@ -159,7 +244,9 @@ export default function ControlPanel({
     onShare,
     busy,
     saveStatus,
-    onCopyColor
+    onCopyColor,
+    activeStep,
+    onStepChange
 }) {
     const slots = getSlotDefinitions(design.patternId);
     const diagnostics = designDiagnostics(design);
@@ -195,8 +282,10 @@ export default function ControlPanel({
     };
 
     return (
-        <aside className="overflow-hidden rounded-[22px] border-2 border-ink bg-white/95 shadow-[6px_6px_0_rgba(165,43,50,0.16)] backdrop-blur">
-            <div className="p-4 sm:p-5">
+        <aside
+            id="panel-diseno"
+            className="scroll-mt-24 overflow-clip rounded-[22px] border-2 border-ink bg-white/95 shadow-[6px_6px_0_rgba(165,43,50,0.16)] backdrop-blur"
+        >            <div className="p-4 sm:p-5">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-wine">Diseño actual</p>
@@ -215,7 +304,14 @@ export default function ControlPanel({
                 </Field>
             </div>
 
-            <Section id="seccion-proporcion" number="1" title="Proporción y cuello">
+            <StepBar activeStep={activeStep} onStepChange={onStepChange} />
+
+            <Section
+                id="seccion-proporcion"
+                active={activeStep === 0}
+                number="1"
+                title="Forma y cuello"
+            >
                 <div className="grid grid-cols-2 gap-2">
                     {PROPORTIONS.map(proportion => (
                         <ChoiceButton
@@ -312,7 +408,12 @@ export default function ControlPanel({
                 </p>
             </Section>
 
-            <Section id="seccion-tela" number="2" title="Color base de la tela">
+            <Section
+                id="seccion-tela"
+                active={activeStep === 1}
+                number="2"
+                title="Color base de la tela"
+            >
                 <ColorField
                     label="Tela del huipil"
                     hint="Base del huipil. Se guarda con HEX, nombre y referencia."
@@ -327,7 +428,8 @@ export default function ControlPanel({
 
             <Section
                 id="seccion-marcos"
-                number="3"
+                active={activeStep === 3}
+                number="4"
                 title="Marcos de bordado"
                 badge={
                     <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[9px] font-bold text-[#7a5412]">
@@ -342,6 +444,10 @@ export default function ControlPanel({
                             Se recalcula al cambiar marcos, márgenes y proporción.
                         </div>
                     )}
+
+                    <p className="mb-2 text-[10px] leading-relaxed text-muted">
+                        Los colores Base, Contraste y Acento se definen en el paso <strong className="text-ink">Colores de hilo</strong>.
+                    </p>
 
                     <FrameEditor
                         frames={design.frames}
@@ -455,7 +561,8 @@ export default function ControlPanel({
 
             <Section
                 id="seccion-hilos"
-                number="4"
+                active={activeStep === 2}
+                number="3"
                 title="Colores de hilo"
                 defaultOpen={false}
                 badge={
@@ -514,7 +621,12 @@ export default function ControlPanel({
                 </div>
             </Section>
 
-            <Section id="seccion-pedido" number="5" title="Datos del pedido" defaultOpen={false}>
+            <Section
+                id="seccion-pedido"
+                active={activeStep === 4}
+                number="5"
+                title="Datos del pedido"
+            >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <Field label="Clienta">
                         <input
@@ -564,6 +676,8 @@ export default function ControlPanel({
                     </Field>
                 </div>
             </Section>
+
+            <StepNav activeStep={activeStep} onStepChange={onStepChange} />
 
             <div className="border-t border-dashed border-ink/25 p-4 sm:p-5">
                 <button
