@@ -5,7 +5,7 @@ import CanvasPreview from "./components/CanvasPreview";
 import ControlPanel from "./components/ControlPanel";
 import DesignLibrary from "./components/DesignLibrary";
 import MaterialsView from "./components/MaterialsView";
-import MobilePaletteBar from "./components/MobilePaletteBar";
+import MobilePreviewDock from "./components/MobilePreviewDock";
 import Footer from "./components/Footer";
 import PathTracer from "./components/PathTracer";
 import { createDesign, newId, nowIso, sanitizeDesign } from "./domain/design";
@@ -399,7 +399,7 @@ export default function App() {
                 <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-2 sm:px-8 md:pb-16">
                     {tab === "design" && (
                         <>
-                            <MobilePaletteBar design={design} />
+                            <MobilePreviewDock design={design} />
                             <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-12">
                                 <div className="w-full md:col-span-5 md:sticky md:top-4">
                                     <CanvasPreview

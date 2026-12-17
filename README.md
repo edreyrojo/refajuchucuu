@@ -48,6 +48,7 @@ compartida:
 - Exportación de la ficha técnica y de la imagen del huipil en PNG.
 - Compartir la ficha con la Web Share API en móviles compatibles.
 - Interfaz táctil con barra de acciones fija en móvil y panel lateral en escritorio.
+- Vista en miniatura fija en móvil que se actualiza en vivo mientras se ajustan los parámetros, con opción de ampliarla sin perder el punto de edición.
 - Flujo guiado en 5 pasos: Forma, Tela, Hilos, Marcos y Pedido.
 - Barra de pasos con progreso, pasos completados y botones Anterior/Siguiente.
 - Solo se muestra el paso activo; la barra de pasos se mantiene visible al desplazarse.
@@ -116,7 +117,7 @@ src/
   components/
     Header, CanvasPreview, ControlPanel, ColorField, FrameEditor,
     PaletteSummary, DesignLibrary, MaterialsView, MiniPreview,
-    MobilePaletteBar, ErrorBoundary, Footer, PathTracer
+    MobilePreviewDock, ErrorBoundary, Footer, PathTracer
   App.jsx
   index.css
 ```
