@@ -39,7 +39,7 @@ export default function PaletteSummary({ design }) {
                 <span><strong className="text-ink">Patrón:</strong> {pattern.name}</span>
                 <span><strong className="text-ink">Proporción:</strong> {proportion.name}</span>
                 {design.patternId === "cadenilla" && (
-                    <span><strong className="text-ink">Marcos:</strong> {frameCountLabel(design.frames.length)}</span>
+                    <span><strong className="text-ink">Golpes:</strong> {frameCountLabel(design.frames.length)}</span>
                 )}
                 <span><strong className="text-ink">Cuello:</strong> {neckline.name}{design.neckline.slit ? " + abertura" : ""}</span>
                 <span><strong className="text-ink">Falda:</strong> {design.includeSkirt ? "Coordinada" : "No incluida"}</span>

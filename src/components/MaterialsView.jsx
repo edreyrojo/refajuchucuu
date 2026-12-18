@@ -6,9 +6,16 @@ import { formatHex, readableInk } from "../domain/colors";
 function PaletteCard({ palette, onApply }) {
     const swatches = [palette.fabric, palette.threads.base, palette.threads.contrast, palette.threads.accent];
     const proportion = getProportion(palette.proportion);
+    const frameNames = {
+        borde: "borde calado",
+        bordado: "borde interior bordado"
+    };
+    const customFrames = (palette.frames || []).filter(frame => frameNames[frame.type]);
     const frameSummary = palette.frames?.[0]?.type === "panel"
         ? "Panel diagonal"
-        : `${palette.frames?.length || 0} marcos`;
+        : customFrames.length === (palette.frames || []).length && customFrames.length > 0
+            ? customFrames.map(frame => frameNames[frame.type]).join(" + ")
+            : `${palette.frames?.length || 0} golpes`;
 
     return (
         <article className="rounded-[20px] border-2 border-ink bg-paper p-3 shadow-[5px_5px_0_rgba(33,27,24,0.1)]">

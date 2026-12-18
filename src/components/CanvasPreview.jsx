@@ -272,7 +272,7 @@ export default function CanvasPreview({ design, onToggleTexture, onSelectZone })
 
         if (inside(point, geometry.body)) {
             if (inside(point, layout.panel)) {
-                onSelectZone("marcos");
+                onSelectZone("golpes");
                 return;
             }
 
@@ -322,7 +322,7 @@ export default function CanvasPreview({ design, onToggleTexture, onSelectZone })
                 <div>
                     <h2 className="font-display text-base font-bold text-ink sm:text-lg">Vista del diseño</h2>
                     <p className="mt-0.5 text-[11px] leading-tight text-muted">
-                        Toca el cuello, la tela o un marco para editar esa parte.
+                        Toca el cuello, la tela o un golpe para editar esa parte.
                     </p>
                 </div>
             </div>

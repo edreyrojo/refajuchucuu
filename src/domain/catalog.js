@@ -89,8 +89,10 @@ export const STITCHES = [
 ];
 
 export const FRAME_TYPES = [
-    { id: "concentric", name: "Marco concéntrico" },
+    { id: "concentric", name: "Golpe concéntrico" },
     { id: "diagonal", name: "Banda diagonal" },
+    { id: "borde", name: "Borde exterior (celosía)" },
+    { id: "bordado", name: "Borde interior (bordado)" },
     { id: "panel", name: "Panel diagonal (llenado)" }
 ];
 
@@ -102,7 +104,7 @@ export const FRAME_ACCENTS = [
 
 export const FRAME_TOP_MODES = [
     { id: "open", name: "Abierta al hombro" },
-    { id: "closed", name: "Cerrada (marco completo)" }
+    { id: "closed", name: "Cerrada (golpe completo)" }
 ];
 
 export const THREAD_ROLES = [
@@ -166,7 +168,7 @@ export const PATTERNS = [
         name: "Cadenilla",
         card: "Cadenilla",
         icon: "link",
-        description: "Marcos concéntricos, bandas diagonales o panel de cuerpo completo. Cuello y área central libre con color propio.",
+        description: "Golpes concéntricos, bandas diagonales o panel de cuerpo completo. Cuello y área central libre con color propio.",
         slots: [
             {
                 key: "base",
@@ -359,6 +361,54 @@ export const HOUSE_PALETTES = [
             accent: WHITE
         },
         ...classicConfig(WHITE)
+    },
+    {
+        id: "oro-negro-calado",
+        name: "Oro viejo sobre negro",
+        subtitle: "Borde exterior calado y borde interior bordado en hilos dorados",
+        patternId: "cadenilla",
+        proportion: "long",
+        includeSkirt: false,
+        fabric: { name: "Negro", hex: "#1d1c1a", reference: "Popelina negra 01" },
+        threads: {
+            base: { name: "Oro viejo", hex: "#9c6b18", reference: "Nylon 309" },
+            contrast: { name: "Amarillo oro", hex: "#e8b33a", reference: "Nylon 305" },
+            accent: CREAM
+        },
+        neckline: {
+            shape: "round",
+            slit: false,
+            stitch: "cadenilla",
+            thickness: 12,
+            color: { name: "Amarillo oro", hex: "#e8b33a", reference: "Nylon 305" }
+        },
+        frames: [
+            {
+                id: "frame-1",
+                type: "borde",
+                stitch: "cadenilla",
+                thickness: 42,
+                gap: 14,
+                outline: "base",
+                fill: "contrast",
+                accent: "accent",
+                accents: "none",
+                topMode: "closed"
+            },
+            {
+                id: "frame-2",
+                type: "bordado",
+                stitch: "cadenilla",
+                thickness: 26,
+                gap: 0,
+                outline: "base",
+                fill: "contrast",
+                accent: "accent",
+                accents: "none",
+                topMode: "closed"
+            }
+        ],
+        layout: { ...CLASSIC_LAYOUT }
     }
 ];
 

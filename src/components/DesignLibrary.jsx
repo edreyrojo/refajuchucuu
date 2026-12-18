@@ -159,7 +159,7 @@ export default function DesignLibrary({
                                             <span className="truncate">{pattern.name}</span>
                                         </span>
                                         <span className="truncate">
-                                            {design.patternId === "cadenilla" ? `${design.frames.length} marcos · ` : ""}
+                                            {design.patternId === "cadenilla" ? `${design.frames.length} golpes · ` : ""}
                                             {pattern.slots.length} hilos
                                         </span>
                                     </div>

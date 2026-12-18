@@ -36,7 +36,7 @@ const STEPS = [
     { key: "forma", label: "Forma", full: "Forma y cuello", number: "1" },
     { key: "tela", label: "Tela", full: "Color base de la tela", number: "2" },
     { key: "hilos", label: "Hilos", full: "Colores de hilo", number: "3" },
-    { key: "marcos", label: "Marcos", full: "Marcos de bordado", number: "4" },
+    { key: "golpes", label: "Golpes", full: "Golpes de bordado", number: "4" },
     { key: "pedido", label: "Pedido", full: "Datos del pedido", number: "5" }
 ];
 
@@ -391,7 +391,7 @@ export default function ControlPanel({
                     </div>
 
                     <p className="mt-2 rounded-xl border border-teal/25 bg-teal/10 p-2.5 text-[10px] leading-relaxed text-teal">
-                        El cuello no depende de los marcos: tiene su propia puntada, grosor y color.
+                        El cuello no depende de los golpes: tiene su propia puntada, grosor y color.
                     </p>
                 </div>
 
@@ -427,10 +427,10 @@ export default function ControlPanel({
             </Section>
 
             <Section
-                id="seccion-marcos"
+                id="seccion-golpes"
                 active={activeStep === 3}
                 number="4"
-                title="Marcos de bordado"
+                title="Golpes de bordado"
                 badge={
                     <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[9px] font-bold text-[#7a5412]">
                         {frameCountLabel(design.frames.length)}
@@ -441,7 +441,7 @@ export default function ControlPanel({
                         <div className="mb-2 rounded-xl border border-teal/25 bg-teal/10 p-2.5 text-[10px] leading-relaxed text-teal">
                             <strong>Área libre central:</strong>{" "}
                             {Math.round(frameLayout.clear.w)} × {Math.round(frameLayout.clear.h)} unidades.
-                            Se recalcula al cambiar marcos, márgenes y proporción.
+                            Se recalcula al cambiar golpes, márgenes y proporción.
                         </div>
                     )}
 
@@ -720,7 +720,7 @@ export default function ControlPanel({
                 </div>
 
                 <p className="mt-2.5 text-center text-[10px] leading-relaxed text-muted">
-                    La ficha incluye HEX, nombres, referencias, marcos, cuello y datos del pedido. Es la que conviene enviar a la bordadora.
+                    La ficha incluye HEX, nombres, referencias, golpes, cuello y datos del pedido. Es la que conviene enviar a la bordadora.
                 </p>
             </div>
         </aside>

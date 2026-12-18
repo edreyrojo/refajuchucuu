@@ -332,7 +332,7 @@ export function designDiagnostics(design) {
 }
 
 export function frameCountLabel(count) {
-    return `${count} ${count === 1 ? "marco" : "marcos"}`;
+    return `${count} ${count === 1 ? "golpe" : "golpes"}`;
 }
 
 export function statusLabel(statusId) {

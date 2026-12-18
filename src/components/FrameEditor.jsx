@@ -19,14 +19,29 @@ const FRAME_COLOR_FIELDS = [
 
 function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
     const [open, setOpen] = useState(index === 0);
-    const typeName = FRAME_TYPES.find(type => type.id === frame.type)?.name || "Marco";
+    const typeName = FRAME_TYPES.find(type => type.id === frame.type)?.name || "Golpe";
     const stitchName = STITCHES.find(stitch => stitch.id === frame.stitch)?.name || "Cadenilla";
     const position = index === 0 ? "exterior" : index === total - 1 ? "interior" : "intermedio";
     const isPanel = frame.type === "panel";
+    const isBorde = frame.type === "borde";
+    const isBordado = frame.type === "bordado";
     const availableTypes = FRAME_TYPES.filter(type => type.id !== "panel" || total === 1 || isPanel);
     const detail = isPanel
         ? `${typeName} · ${stitchName} · área libre`
         : `${typeName} · ${stitchName} · ${frame.thickness} px`;
+
+    const changeType = event => {
+        const nextType = event.target.value;
+        const patch = { type: nextType };
+
+        if (nextType === "borde" && frame.thickness < 28) {
+            patch.thickness = 42;
+        } else if (nextType === "bordado" && frame.thickness < 18) {
+            patch.thickness = 26;
+        }
+
+        update(patch);
+    };
 
     const update = patch => onChange({ ...frame, ...patch });
 
@@ -44,7 +59,7 @@ function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
                     </span>
                     <span className="min-w-0">
                         <span className="block truncate text-[11px] font-bold text-ink">
-                            Marco {index + 1} · {position}
+                            Golpe {index + 1} · {position}
                         </span>
                         <span className="block truncate text-[10px] text-muted">
                             {detail}
@@ -70,8 +85,8 @@ function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
                         onClick={onRemove}
                         disabled={total <= 1}
                         className="ml-1 grid h-8 w-8 place-items-center rounded-lg border border-wine/25 bg-wine/5 text-wine transition hover:bg-wine/10 disabled:cursor-not-allowed disabled:opacity-40"
-                        aria-label={`Eliminar marco ${index + 1}`}
-                        title="Eliminar este marco"
+                        aria-label={`Eliminar golpe ${index + 1}`}
+                        title="Eliminar este golpe"
                     >
                         <Trash2 size={13} />
                     </button>
@@ -85,7 +100,7 @@ function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
                             <span className="text-[10px] font-bold uppercase tracking-wide text-muted">Tipo</span>
                             <select
                                 value={frame.type}
-                                onChange={event => update({ type: event.target.value })}
+                                onChange={changeType}
                                 className={`${selectClass} mt-1`}
                             >
                                 {availableTypes.map(type => (
@@ -113,42 +128,58 @@ function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
                             El panel llena toda la zona bordada y deja libre el rectángulo central.
                             Ajusta su tamaño y posición en los controles de área libre.
                             La parte superior siempre llega al hombro; para elegir entre abierta y cerrada,
-                            usa un marco concéntrico o una banda diagonal.
+                            usa un golpe concéntrico o una banda diagonal.
                         </p>
                     ) : (
-                        <div className="mt-2 grid grid-cols-2 gap-2">
-                            <label className="block">
-                                <span className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wide text-muted">
-                                    Grosor <span className="font-mono text-ink">{frame.thickness} px</span>
-                                </span>
-                                <input
-                                    type="range"
-                                    min="4"
-                                    max="60"
-                                    step="1"
-                                    value={frame.thickness}
-                                    onChange={event => update({ thickness: Number(event.target.value) })}
-                                    className="mt-2 w-full accent-wine"
-                                    aria-label={`Grosor del marco ${index + 1}`}
-                                />
-                            </label>
+                        <>
+                            <div className="mt-2 grid grid-cols-2 gap-2">
+                                <label className="block">
+                                    <span className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wide text-muted">
+                                        Grosor <span className="font-mono text-ink">{frame.thickness} px</span>
+                                    </span>
+                                    <input
+                                        type="range"
+                                        min="4"
+                                        max="60"
+                                        step="1"
+                                        value={frame.thickness}
+                                        onChange={event => update({ thickness: Number(event.target.value) })}
+                                        className="mt-2 w-full accent-wine"
+                                        aria-label={`Grosor del golpe ${index + 1}`}
+                                    />
+                                </label>
 
-                            <label className="block">
-                                <span className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wide text-muted">
-                                    Separación <span className="font-mono text-ink">{frame.gap} px</span>
-                                </span>
-                                <input
-                                    type="range"
-                                    min="0"
-                                    max="20"
-                                    step="1"
-                                    value={frame.gap}
-                                    onChange={event => update({ gap: Number(event.target.value) })}
-                                    className="mt-2 w-full accent-wine"
-                                    aria-label={`Separación del marco ${index + 1}`}
-                                />
-                            </label>
-                        </div>
+                                <label className="block">
+                                    <span className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wide text-muted">
+                                        Separación <span className="font-mono text-ink">{frame.gap} px</span>
+                                    </span>
+                                    <input
+                                        type="range"
+                                        min="0"
+                                        max="20"
+                                        step="1"
+                                        value={frame.gap}
+                                        onChange={event => update({ gap: Number(event.target.value) })}
+                                        className="mt-2 w-full accent-wine"
+                                        aria-label={`Separación del golpe ${index + 1}`}
+                                    />
+                                </label>
+                            </div>
+
+                            {isBorde && (
+                                <p className="mt-2 rounded-lg border border-teal/25 bg-teal/10 p-2 text-[10px] leading-relaxed text-teal">
+                                    Borde exterior calado: celosía de cadenilla en dos diagonales que deja ver la tela.
+                                    El hilo de Relleno forma la celosía, el Contorno marca los bordes y el Acento remata los cruces.
+                                </p>
+                            )}
+
+                            {isBordado && (
+                                <p className="mt-2 rounded-lg border border-teal/25 bg-teal/10 p-2 text-[10px] leading-relaxed text-teal">
+                                    Borde interior bordado: banda llena de cadenilla con rombos y centros repetidos en todo el contorno.
+                                    El Relleno cubre la banda, el Contorno dibuja los rombos y el Acento marca los centros.
+                                </p>
+                            )}
+                        </>
                     )}
 
                     <div className="mt-2 grid grid-cols-3 gap-2">
@@ -161,7 +192,7 @@ function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
                                     value={frame[field.id]}
                                     onChange={event => update({ [field.id]: event.target.value })}
                                     className={`${selectClass} mt-1 px-1`}
-                                    aria-label={`Color de ${field.label.toLowerCase()} del marco ${index + 1}`}
+                                    aria-label={`Color de ${field.label.toLowerCase()} del golpe ${index + 1}`}
                                 >
                                     {THREAD_ROLES.map(option => (
                                         <option key={option.id} value={option.id}>{option.name}</option>
@@ -187,7 +218,7 @@ function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
                     {!isPanel && (
                         <label className="mt-2 block">
                             <span className="text-[10px] font-bold uppercase tracking-wide text-muted">
-                                Parte superior del marco
+                                Parte superior del golpe
                             </span>
                             <select
                                 value={frame.topMode || "closed"}
@@ -199,7 +230,7 @@ function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
                                 ))}
                             </select>
                             <span className="mt-1 block text-[9px] leading-snug text-muted">
-                                Abierta: las bandas suben hasta el hombro sin barra superior. Cerrada: el marco se cierra arriba.
+                                Abierta: las bandas suben hasta el hombro sin barra superior. Cerrada: el golpe se cierra arriba.
                             </span>
                         </label>
                     )}
@@ -235,17 +266,17 @@ export default function FrameEditor({ frames, onChange, threadColors = {} }) {
         <div>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[11px] leading-snug text-muted">
-                    Del exterior al interior. Cada marco puede tener su propio tipo, puntada, grosor y combinación de hilos.
+                    Del exterior al interior. Cada golpe puede tener su propio tipo, puntada, grosor y combinación de hilos.
                 </p>
                 <button
                     type="button"
                     onClick={addFrame}
                     disabled={frames.length >= 4 || hasPanel}
-                    title={hasPanel ? "Quita el panel diagonal para usar varios marcos" : "Agregar otro marco"}
+                    title={hasPanel ? "Quita el panel diagonal para usar varios golpes" : "Agregar otro golpe"}
                     className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-ink/25 bg-white px-2 text-[10px] font-bold text-ink transition hover:bg-cream disabled:cursor-not-allowed disabled:opacity-40"
                 >
                     <Plus size={13} />
-                    Agregar marco
+                    Agregar golpe
                 </button>
             </div>
 

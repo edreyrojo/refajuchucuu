@@ -305,7 +305,7 @@ function drawNotesAndFrames(ctx, design) {
     });
 
     const usesFrames = design.patternId === "cadenilla";
-    drawSectionLabel(ctx, usesFrames ? "Marcos de bordado" : "Materiales y cuidado", 650, 1215);
+    drawSectionLabel(ctx, usesFrames ? "Golpes de bordado" : "Materiales y cuidado", 650, 1215);
 
     if (!usesFrames) {
         const fabricMaterial = getFabricMaterial(design.fabric.materialId);
@@ -347,8 +347,8 @@ function drawNotesAndFrames(ctx, design) {
         drawSwatch(ctx, 682, y - 9, 12, roleColor(frame.accent), 3);
 
         const detail = isPanel
-            ? `Marco ${index + 1} · ${type} · ${stitch} · área libre ${Math.round(design.layout.clearWidth * 100)}% × ${Math.round(design.layout.clearHeight * 100)}%`
-            : `Marco ${index + 1} · ${type} · ${stitch} · ${frame.thickness} px · sep. ${frame.gap} px · sup. ${frame.topMode === "open" ? "abierta" : "cerrada"}`;
+            ? `Golpe ${index + 1} · ${type} · ${stitch} · área libre ${Math.round(design.layout.clearWidth * 100)}% × ${Math.round(design.layout.clearHeight * 100)}%`
+            : `Golpe ${index + 1} · ${type} · ${stitch} · ${frame.thickness} px · sep. ${frame.gap} px · sup. ${frame.topMode === "open" ? "abierta" : "cerrada"}`;
 
         drawText(ctx, detail, 704, y, { size: 12, weight: "600", maxWidth: 466 });
         drawText(

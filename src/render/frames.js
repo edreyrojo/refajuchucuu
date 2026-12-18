@@ -200,6 +200,264 @@ function drawConcentricBand(ctx, frame, colors, detailed, topY) {
     drawBandEdges(ctx, frame, colors, detailed, topY);
 }
 
+const TAU = Math.PI * 2;
+
+function clipToBand(ctx, frame, topY) {
+    const { outer, inner } = frame;
+    const thickness = frame.def.thickness;
+    const open = frame.def.topMode === "open";
+
+    if (open) {
+        const bandTop = Math.min(topY, outer.y);
+        ctx.clip(openBandPath(outer, thickness, topY));
+        return bandTop;
+    }
+
+    const path = new Path2D();
+    path.rect(outer.x, outer.y, outer.w, outer.h);
+    path.rect(inner.x, inner.y, inner.w, inner.h);
+    ctx.clip(path, "evenodd");
+    return outer.y;
+}
+
+function drawOuterBorderBand(ctx, frame, colors, detailed, topY) {
+    const { outer, inner } = frame;
+    const { fill, accent } = colors;
+    const thickness = frame.def.thickness;
+    const open = frame.def.topMode === "open";
+
+    if (outer.w <= 0 || outer.h <= 0 || inner.w <= 0 || inner.h <= 0) return;
+
+    ctx.save();
+    const bandTop = clipToBand(ctx, frame, topY);
+    const lattice = open
+        ? { ...outer, y: bandTop, h: outer.y + outer.h - bandTop }
+        : outer;
+
+    ctx.fillStyle = withAlpha(fill, 0.1);
+    ctx.fillRect(lattice.x, lattice.y, lattice.w, lattice.h);
+
+    const spacing = Math.max(10, thickness * 0.36);
+    const lineWidth = Math.max(2.1, Math.min(6.2, thickness * 0.13));
+    const start = lattice.x - lattice.h;
+    const end = lattice.x + lattice.w + lattice.h;
+
+    const strokeLattice = (color, width, dashed = false) => {
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        if (dashed) {
+            ctx.setLineDash([Math.max(2.2, lineWidth * 0.55), Math.max(3, lineWidth * 0.95)]);
+        }
+        for (let x = start; x <= end; x += spacing) {
+            ctx.beginPath();
+            ctx.moveTo(x, lattice.y);
+            ctx.lineTo(x + lattice.h, lattice.y + lattice.h);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(x + lattice.h, lattice.y);
+            ctx.lineTo(x, lattice.y + lattice.h);
+            ctx.stroke();
+        }
+        ctx.restore();
+    };
+
+    strokeLattice(mix(fill, "#000000", 0.34), lineWidth + 2.4);
+    strokeLattice(fill, lineWidth);
+    if (detailed) {
+        strokeLattice(mix(fill, "#ffffff", 0.34), Math.max(1, lineWidth * 0.36), true);
+    }
+
+    const knotSize = Math.max(1.5, lineWidth * 0.42);
+    const gridX = lattice.x - lattice.h / 2;
+    const gridY = lattice.y + lattice.h / 2;
+    const bottom = outer.y + outer.h;
+    const right = outer.x + outer.w;
+
+    const insideBand = (px, py) => {
+        if (px < outer.x || px > right || py < bandTop || py > bottom) return false;
+        if (!open) {
+            return !(px > inner.x && px < inner.x + inner.w && py > inner.y && py < inner.y + inner.h);
+        }
+        return !(px > inner.x && px < inner.x + inner.w && py > bandTop && py < bottom - thickness);
+    };
+
+    ctx.fillStyle = accent;
+    for (let gy = Math.floor((bandTop - gridY) / spacing) - 1; gy <= Math.ceil((bottom - gridY) / spacing) + 1; gy += 1) {
+        for (let gx = Math.floor((outer.x - gridX) / spacing) - 1; gx <= Math.ceil((right - gridX) / spacing) + 1; gx += 1) {
+            const px = gridX + gx * spacing;
+            const py = gridY + gy * spacing;
+            if (!insideBand(px, py)) continue;
+
+            ctx.beginPath();
+            ctx.moveTo(px, py - knotSize);
+            ctx.lineTo(px + knotSize, py);
+            ctx.lineTo(px, py + knotSize);
+            ctx.lineTo(px - knotSize, py);
+            ctx.closePath();
+            ctx.fill();
+        }
+    }
+
+    ctx.restore();
+    drawBandEdges(ctx, frame, colors, detailed, topY);
+}
+
+function distributeCenters(start, length, spacing) {
+    if (length <= 0) return [];
+
+    const count = Math.max(1, Math.floor(length / spacing));
+    const step = length / count;
+    const centers = [];
+
+    for (let index = 0; index < count; index += 1) {
+        centers.push(start + step * (index + 0.5));
+    }
+
+    return centers;
+}
+
+function drawRhombusPath(ctx, cx, cy, radius) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - radius);
+    ctx.lineTo(cx + radius, cy);
+    ctx.lineTo(cx, cy + radius);
+    ctx.lineTo(cx - radius, cy);
+    ctx.closePath();
+}
+
+function drawEmbroideredMotif(ctx, cx, cy, radius, colors, corner = false) {
+    const { outline, fill, accent } = colors;
+
+    ctx.save();
+
+    drawRhombusPath(ctx, cx, cy, radius);
+    ctx.fillStyle = outline;
+    ctx.fill();
+
+    drawRhombusPath(ctx, cx, cy, radius * 0.62);
+    ctx.strokeStyle = fill;
+    ctx.lineWidth = Math.max(1.1, radius * 0.18);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(1.1, radius * 0.22), 0, TAU);
+    ctx.fillStyle = accent;
+    ctx.fill();
+
+    if (corner) {
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = Math.max(1, radius * 0.14);
+        const distance = radius * 0.86;
+        ctx.beginPath();
+        ctx.moveTo(cx - distance, cy);
+        ctx.lineTo(cx - distance * 0.55, cy);
+        ctx.moveTo(cx + distance, cy);
+        ctx.lineTo(cx + distance * 0.55, cy);
+        ctx.moveTo(cx, cy - distance);
+        ctx.lineTo(cx, cy - distance * 0.55);
+        ctx.moveTo(cx, cy + distance);
+        ctx.lineTo(cx, cy + distance * 0.55);
+        ctx.stroke();
+    }
+
+    ctx.restore();
+}
+
+function drawMotifDot(ctx, cx, cy, radius, color) {
+    ctx.save();
+    drawRhombusPath(ctx, cx, cy, radius);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+}
+
+function drawEmbroideredBand(ctx, frame, colors, detailed, topY) {
+    const { outer, inner } = frame;
+    const { fill, accent } = colors;
+    const thickness = frame.def.thickness;
+    const open = frame.def.topMode === "open";
+
+    if (outer.w <= 0 || outer.h <= 0 || inner.w <= 0 || inner.h <= 0) return;
+
+    ctx.save();
+    const bandTop = clipToBand(ctx, frame, topY);
+    const bottom = outer.y + outer.h;
+    const right = outer.x + outer.w;
+
+    ctx.fillStyle = fill;
+    ctx.fillRect(outer.x, bandTop, outer.w, bottom - bandTop);
+
+    if (detailed) {
+        const hatchStep = Math.max(6, thickness * 0.3);
+        ctx.save();
+        ctx.lineWidth = Math.max(0.8, thickness * 0.04);
+        ctx.strokeStyle = mix(fill, "#ffffff", 0.22);
+        for (let x = outer.x - outer.h; x <= right + outer.h; x += hatchStep) {
+            ctx.beginPath();
+            ctx.moveTo(x, bandTop);
+            ctx.lineTo(x + (bottom - bandTop), bottom);
+            ctx.stroke();
+        }
+        ctx.strokeStyle = mix(fill, "#000000", 0.16);
+        for (let x = outer.x - outer.h; x <= right + outer.h; x += hatchStep) {
+            ctx.beginPath();
+            ctx.moveTo(x + (bottom - bandTop), bandTop);
+            ctx.lineTo(x, bottom);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    const spacing = Math.max(14, thickness * 1.04);
+    const motifRadius = Math.max(4.2, Math.min(thickness * 0.34, spacing * 0.34));
+    const t = Math.min(thickness, outer.w / 2, outer.h / 2);
+
+    const drawHorizontalSide = (y, xs) => {
+        xs.forEach((x, index) => {
+            drawEmbroideredMotif(ctx, x, y, motifRadius, colors);
+            if (index < xs.length - 1) {
+                drawMotifDot(ctx, (x + xs[index + 1]) / 2, y, motifRadius * 0.22, accent);
+            }
+        });
+    };
+
+    const drawVerticalSide = (x, ys) => {
+        ys.forEach((y, index) => {
+            drawEmbroideredMotif(ctx, x, y, motifRadius, colors);
+            if (index < ys.length - 1) {
+                drawMotifDot(ctx, x, (y + ys[index + 1]) / 2, motifRadius * 0.22, accent);
+            }
+        });
+    };
+
+    const horizontalStart = outer.x + t;
+    const horizontalLength = outer.w - t * 2;
+    const horizontalCenters = distributeCenters(horizontalStart, horizontalLength, spacing);
+    drawHorizontalSide(bottom - t / 2, horizontalCenters);
+    if (!open) drawHorizontalSide(outer.y + t / 2, horizontalCenters);
+
+    const verticalStart = (open ? bandTop : outer.y) + (open ? t * 0.6 : t);
+    const verticalEnd = bottom - t;
+    const verticalCenters = distributeCenters(verticalStart, verticalEnd - verticalStart, spacing);
+    drawVerticalSide(outer.x + t / 2, verticalCenters);
+    drawVerticalSide(right - t / 2, verticalCenters);
+
+    const cornerRadius = motifRadius * 1.08;
+    drawEmbroideredMotif(ctx, outer.x + t / 2, bottom - t / 2, cornerRadius, colors, true);
+    drawEmbroideredMotif(ctx, right - t / 2, bottom - t / 2, cornerRadius, colors, true);
+    if (!open) {
+        drawEmbroideredMotif(ctx, outer.x + t / 2, outer.y + t / 2, cornerRadius, colors, true);
+        drawEmbroideredMotif(ctx, right - t / 2, outer.y + t / 2, cornerRadius, colors, true);
+    }
+
+    ctx.restore();
+    drawBandEdges(ctx, frame, colors, detailed, topY);
+}
+
 function drawFrameAccents(ctx, frame, colors, detailed) {
     const { outer } = frame;
     const { outline, fill, accent } = colors;
@@ -380,6 +638,10 @@ export function drawCadenillaFrames(ctx, { geometry, palette, flat }) {
             drawPanelBand(ctx, frame, colors, detailed);
         } else if (frame.def.type === "diagonal") {
             drawDiagonalBand(ctx, frame, colors, detailed, topY);
+        } else if (frame.def.type === "borde") {
+            drawOuterBorderBand(ctx, frame, colors, detailed, topY);
+        } else if (frame.def.type === "bordado") {
+            drawEmbroideredBand(ctx, frame, colors, detailed, topY);
         } else {
             drawConcentricBand(ctx, frame, colors, detailed, topY);
         }

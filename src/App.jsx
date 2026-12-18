@@ -363,7 +363,7 @@ export default function App() {
     }, []);
 
     const focusZone = useCallback(zone => {
-        const steps = { forma: 0, tela: 1, hilos: 2, marcos: 3, pedido: 4 };
+        const steps = { forma: 0, tela: 1, hilos: 2, golpes: 3, pedido: 4 };
         focusStep(steps[zone] ?? 0);
     }, [focusStep]);
 
