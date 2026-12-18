@@ -153,13 +153,13 @@ export default function MobilePreviewDock({ design }) {
     return (
         <>
             <div
-                className="sticky z-30 mb-3 flex h-[var(--mobile-dock-height)] items-center gap-2 rounded-xl border-2 border-ink bg-paper/95 px-2 shadow-[3px_3px_0_rgba(33,27,24,0.12)] backdrop-blur md:hidden"
-                style={{ top: "env(safe-area-inset-top)" }}
+                className="fixed left-1/2 z-40 flex h-[var(--mobile-dock-height)] w-[min(calc(100%-1.5rem),30rem)] -translate-x-1/2 items-center gap-2.5 rounded-2xl border-2 border-ink bg-paper/95 px-2.5 shadow-[0_8px_24px_rgba(33,27,24,0.2)] backdrop-blur md:hidden"
+                style={{ top: "calc(env(safe-area-inset-top) + 0.5rem)" }}
             >
                 <button
                     type="button"
                     onClick={openExpanded}
-                    className="aspect-[9/10] h-14 shrink-0 overflow-hidden rounded-lg border border-ink/30 bg-[#f1eee7] transition active:scale-95"
+                    className="aspect-[9/10] h-[4.25rem] shrink-0 overflow-hidden rounded-xl border border-ink/30 bg-[#f1eee7] transition active:scale-95"
                     aria-label="Ampliar vista del diseño"
                     title="Ampliar vista"
                 >
@@ -184,7 +184,7 @@ export default function MobilePreviewDock({ design }) {
                                 />
                             ))}
                         </div>
-                        <p className="truncate text-[10px] font-bold text-ink">{design.fabric.name}</p>
+                        <p className="truncate text-[11px] font-bold text-ink">{design.fabric.name}</p>
                     </div>
                     <p className="mt-0.5 truncate font-mono text-[9px] text-muted">
                         {formatHex(design.fabric.hex)} · {threadCount} hilos + cuello
@@ -194,10 +194,11 @@ export default function MobilePreviewDock({ design }) {
                 <button
                     type="button"
                     onClick={openExpanded}
-                    className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border border-ink/25 bg-white px-2 text-[10px] font-bold text-ink transition hover:bg-cream"
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-ink/25 bg-white px-2.5 text-[10px] font-bold text-ink transition hover:bg-cream"
                     aria-label="Ampliar vista del diseño"
+                    title="Ampliar vista del diseño"
                 >
-                    <Maximize2 size={13} />
+                    <Maximize2 size={14} />
                     Ampliar
                 </button>
             </div>

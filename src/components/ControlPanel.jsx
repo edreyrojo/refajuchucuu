@@ -41,7 +41,7 @@ const STEPS = [
 
 function StepBar({ activeStep, onStepChange }) {
     return (
-        <div className="sticky top-[calc(env(safe-area-inset-top)_+_var(--mobile-dock-height))] z-20 border-y border-ink/15 bg-paper/95 px-4 py-2.5 backdrop-blur sm:px-5 md:top-0">
+        <div className="sticky top-[calc(env(safe-area-inset-top)_+_var(--mobile-dock-offset))] z-20 border-y border-ink/15 bg-paper/95 px-4 py-2.5 backdrop-blur sm:px-5 md:top-0">
             <div className="flex items-center justify-between gap-2">
                 <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-muted">
                     Paso {activeStep + 1} de {STEPS.length}
@@ -102,10 +102,11 @@ function StepNav({ activeStep, onStepChange }) {
                 type="button"
                 onClick={() => onStepChange(activeStep - 1)}
                 disabled={isFirst}
-                className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-ink/25 bg-white px-3 text-[11px] font-bold text-ink transition hover:bg-cream disabled:cursor-not-allowed disabled:opacity-35"
+                aria-label="Paso anterior"
+                title="Paso anterior"
+                className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-ink/25 bg-white px-2.5 text-ink transition hover:bg-cream disabled:cursor-not-allowed disabled:opacity-35"
             >
-                <ChevronLeft size={14} />
-                Anterior
+                <ChevronLeft size={16} />
             </button>
 
             <span className="text-[9px] font-semibold text-muted">
@@ -116,10 +117,11 @@ function StepNav({ activeStep, onStepChange }) {
                 type="button"
                 onClick={() => onStepChange(activeStep + 1)}
                 disabled={isLast}
-                className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-ink bg-ink px-3 text-[11px] font-bold text-paper transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-35"
+                aria-label={isLast ? "Fin del flujo" : "Siguiente paso"}
+                title={isLast ? "Fin del flujo" : "Siguiente paso"}
+                className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-ink bg-ink px-2.5 text-paper transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-35"
             >
-                {isLast ? "Fin" : "Siguiente"}
-                {!isLast && <ChevronRight size={14} />}
+                {isLast ? <Check size={16} /> : <ChevronRight size={16} />}
             </button>
         </div>
     );
@@ -366,6 +368,7 @@ export default function ControlPanel({
                     <p className="text-[10px] font-bold uppercase tracking-wide text-muted">Borda del cuello</p>
                     <div className="mt-2">
                         <ColorField
+                            slotKey="neckline"
                             label="Hilo del cuello"
                             hint="Contorno del escote y de la abertura. Es una zona con color propio."
                             color={design.neckline.color}
@@ -425,6 +428,7 @@ export default function ControlPanel({
                 title="Color base de la tela"
             >
                 <ColorField
+                    slotKey="fabric"
                     label="Tela del huipil"
                     hint="Base del huipil. Se guarda con HEX, nombre y referencia."
                     color={design.fabric}
@@ -573,6 +577,7 @@ export default function ControlPanel({
                     {slots.map(slot => (
                         <ColorField
                             key={slot.key}
+                            slotKey={slot.key}
                             label={slot.label}
                             hint={slot.hint}
                             color={design.threads[slot.key]}
@@ -678,48 +683,47 @@ export default function ControlPanel({
             <StepNav activeStep={activeStep} onStepChange={onStepChange} />
 
             <div className="border-t border-dashed border-ink/25 p-4 sm:p-5">
-                <button
-                    type="button"
-                    onClick={onSave}
-                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-ink bg-ink text-xs font-bold text-paper shadow-[4px_4px_0_#211b18] transition hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0_#211b18] active:translate-x-1 active:translate-y-1 active:shadow-none sm:text-sm"
-                >
-                    <Save size={17} />
-                    Guardar diseño en este dispositivo
-                </button>
-
-                <div className="mt-2 grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-4 gap-2">
+                    <button
+                        type="button"
+                        onClick={onSave}
+                        aria-label="Guardar diseño en este dispositivo"
+                        title="Guardar diseño en este dispositivo"
+                        className="grid min-h-12 place-items-center rounded-xl border-2 border-ink bg-ink text-paper shadow-[3px_3px_0_#211b18] transition hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_#211b18] active:translate-x-1 active:translate-y-1 active:shadow-none"
+                    >
+                        <Save size={18} />
+                    </button>
                     <button
                         type="button"
                         onClick={onExportSheet}
                         disabled={busy}
-                        className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-ink/35 bg-white px-2 text-[11px] font-bold text-ink transition hover:bg-cream disabled:cursor-wait disabled:opacity-60"
+                        aria-label="Descargar ficha PNG"
+                        title="Descargar ficha PNG"
+                        className="grid min-h-12 place-items-center rounded-xl border border-ink/35 bg-white text-ink transition hover:bg-cream disabled:cursor-wait disabled:opacity-60"
                     >
-                        <FileText size={15} />
-                        {busy ? "Generando…" : "Ficha PNG"}
+                        <FileText size={17} />
                     </button>
                     <button
                         type="button"
                         onClick={onShare}
                         disabled={busy}
-                        className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-ink/35 bg-white px-2 text-[11px] font-bold text-ink transition hover:bg-cream disabled:cursor-wait disabled:opacity-60"
+                        aria-label="Compartir ficha"
+                        title="Compartir ficha"
+                        className="grid min-h-12 place-items-center rounded-xl border border-ink/35 bg-white text-ink transition hover:bg-cream disabled:cursor-wait disabled:opacity-60"
                     >
-                        <Share2 size={15} />
-                        Compartir
+                        <Share2 size={17} />
                     </button>
                     <button
                         type="button"
                         onClick={onExportDesign}
                         disabled={busy}
-                        className="col-span-2 flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-ink/20 bg-paper px-2 text-[11px] font-bold text-ink transition hover:bg-cream disabled:cursor-wait disabled:opacity-60"
+                        aria-label="Descargar solo el huipil (PNG)"
+                        title="Descargar solo el huipil (PNG)"
+                        className="grid min-h-12 place-items-center rounded-xl border border-ink/20 bg-paper text-ink transition hover:bg-cream disabled:cursor-wait disabled:opacity-60"
                     >
-                        <Download size={15} />
-                        Descargar solo el huipil (PNG)
+                        <Download size={17} />
                     </button>
                 </div>
-
-                <p className="mt-2.5 text-center text-[10px] leading-relaxed text-muted">
-                    La ficha incluye HEX, nombres, referencias, golpes, cuello y datos del pedido. Es la que conviene enviar a la bordadora.
-                </p>
             </div>
         </aside>
     );

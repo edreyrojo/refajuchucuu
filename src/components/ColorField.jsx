@@ -18,7 +18,8 @@ export default function ColorField({
     materials = null,
     materialLabel = "Material",
     compareWith = null,
-    onCopy
+    onCopy,
+    slotKey = undefined
 }) {
     const [hexDraft, setHexDraft] = useState(color.hex);
     const [copied, setCopied] = useState(false);
@@ -80,7 +81,10 @@ export default function ColorField({
         : "";
 
     return (
-        <div className="@container rounded-2xl border border-ink/15 bg-paper p-2.5 sm:p-3">
+        <div
+            data-color-slot={slotKey}
+            className="@container rounded-2xl border border-ink/15 bg-paper p-2.5 sm:p-3"
+        >
             <div className="flex flex-wrap items-start justify-between gap-1.5">
                 <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-bold text-ink sm:text-xs">{label}</p>

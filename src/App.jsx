@@ -7,7 +7,6 @@ import DesignLibrary from "./components/DesignLibrary";
 import MaterialsView from "./components/MaterialsView";
 import MobilePreviewDock from "./components/MobilePreviewDock";
 import Footer from "./components/Footer";
-import PathTracer from "./components/PathTracer";
 import { createDesign, newId, nowIso, sanitizeDesign } from "./domain/design";
 import { HOUSE_PALETTES } from "./domain/catalog";
 import {
@@ -31,7 +30,7 @@ export default function App() {
     const [saveStatus, setSaveStatus] = useState("idle");
     const [busy, setBusy] = useState(false);
     const [notice, setNotice] = useState(null);
-    const [showTracer, setShowTracer] = useState(false);
+    const [showMobileDock, setShowMobileDock] = useState(false);
     const [activeStep, setActiveStep] = useState(0);
 
     const workspaceRef = useRef(workspace);
@@ -63,6 +62,28 @@ export default function App() {
         const timeout = window.setTimeout(() => setNotice(null), 4600);
         return () => window.clearTimeout(timeout);
     }, [notice]);
+
+    useEffect(() => {
+        if (tab !== "design") {
+            setShowMobileDock(false);
+            return undefined;
+        }
+
+        const preview = document.getElementById("vista-previa");
+        if (!preview) return undefined;
+
+        const observer = new IntersectionObserver(
+            entries => {
+                const entry = entries[0];
+                if (!entry) return;
+                setShowMobileDock(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+            },
+            { threshold: 0 }
+        );
+
+        observer.observe(preview);
+        return () => observer.disconnect();
+    }, [tab]);
 
     const notify = (text, tone = "success") => setNotice({ text, tone });
 
@@ -116,7 +137,6 @@ export default function App() {
         setDesign(fresh);
         touchedRef.current = false;
         setTab("design");
-        setShowTracer(false);
         setActiveStep(0);
         notify("Diseño nuevo listo para trabajar.");
     };
@@ -129,7 +149,6 @@ export default function App() {
         setDesign(next);
         touchedRef.current = false;
         setTab("design");
-        setShowTracer(false);
         setActiveStep(0);
         notify(`Diseño "${saved.name}" abierto.`);
     };
@@ -223,7 +242,6 @@ export default function App() {
         });
 
         setTab("design");
-        setShowTracer(false);
         setActiveStep(0);
         notify(`Paleta "${palette.name}" aplicada al diseño actual.`);
     };
@@ -345,13 +363,11 @@ export default function App() {
     };
 
     const changeTab = nextTab => {
-        setShowTracer(false);
         setTab(nextTab);
     };
 
     const focusStep = useCallback(index => {
         setTab("design");
-        setShowTracer(false);
         setActiveStep(index);
 
         window.setTimeout(() => {
@@ -367,15 +383,30 @@ export default function App() {
         focusStep(steps[zone] ?? 0);
     }, [focusStep]);
 
-    const openTracer = () => {
-        setShowTracer(true);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-    };
+    const focusColorSlot = useCallback(key => {
+        const step = key === "fabric" ? 1 : key === "neckline" ? 0 : 2;
+        setTab("design");
+        setActiveStep(step);
+
+        window.setTimeout(() => {
+            const target = document.querySelector(`[data-color-slot="${key}"]`)
+                || document.getElementById("panel-diseno");
+            target?.scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+        }, 120);
+    }, []);
 
     return (
         <div
             className="relative isolate min-h-screen overflow-x-clip text-ink"
-            style={{ paddingTop: "env(safe-area-inset-top)" }}
+            style={{
+                paddingTop: "env(safe-area-inset-top)",
+                "--mobile-dock-offset": showMobileDock
+                    ? "calc(var(--mobile-dock-height) + 0.5rem)"
+                    : "0px"
+            }}
         >
             <div className="pointer-events-none fixed inset-0 -z-10 bg-[linear-gradient(45deg,transparent_45%,#7c2d2d_45%,#7c2d2d_48%,transparent_48%),linear-gradient(-45deg,transparent_45%,#d19a3e_45%,#d19a3e_48%,transparent_48%)] bg-[length:38px_38px] opacity-[0.07]" />
 
@@ -383,99 +414,90 @@ export default function App() {
 
             <Header tab={tab} onTabChange={changeTab} />
 
-            {showTracer ? (
-                <main className="mx-auto w-full max-w-5xl px-4 pb-16 pt-2 sm:px-8">
-                    <button
-                        type="button"
-                        onClick={() => setShowTracer(false)}
-                        className="mb-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-ink/25 bg-white px-3 text-[11px] font-bold text-ink transition hover:bg-cream"
-                    >
-                        <X size={14} />
-                        Volver al diseñador
-                    </button>
-                    <PathTracer />
-                </main>
-            ) : (
-                <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-2 sm:px-8 md:pb-16">
-                    {tab === "design" && (
-                        <>
-                            <MobilePreviewDock design={design} />
-                            <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-12">
-                                <div className="w-full md:col-span-5 md:sticky md:top-4">
-                                    <CanvasPreview
-                                        design={design}
-                                        onToggleTexture={value => updateDesign({ texture: value })}
-                                        onSelectZone={focusZone}
-                                    />
-                                </div>
-
-                                <div className="w-full md:col-span-7">
-                                    <ControlPanel
-                                        design={design}
-                                        updateDesign={updateDesign}
-                                        onSave={saveDesign}
-                                        onExportSheet={() => exportSheet(design)}
-                                        onExportDesign={() => exportDesign(design)}
-                                        onShare={() => shareDesign(design)}
-                                        busy={busy}
-                                        saveStatus={saveStatus}
-                                        onCopyColor={copyColor}
-                                        activeStep={activeStep}
-                                        onStepChange={focusStep}
-                                    />
-                                </div>
+            <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-2 sm:px-8 md:pb-16">
+                {tab === "design" && (
+                    <>
+                        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-12">
+                            <div className="w-full md:col-span-5 md:sticky md:top-4">
+                                <CanvasPreview
+                                    design={design}
+                                    onToggleTexture={value => updateDesign({ texture: value })}
+                                    onSelectZone={focusZone}
+                                    onSelectColor={focusColorSlot}
+                                />
                             </div>
-                        </>
-                    )}
 
-                    {tab === "library" && (
-                        <DesignLibrary
-                            designs={workspace.designs}
-                            onOpen={openDesign}
-                            onDuplicate={duplicateDesign}
-                            onDelete={deleteDesign}
-                            onNew={createFreshDesign}
-                            onExportAll={exportBackup}
-                            onImport={importBackup}
-                            onExportSheet={target => exportSheet(target)}
-                            busy={busy}
-                        />
-                    )}
+                            <div className="w-full md:col-span-7">
+                                <ControlPanel
+                                    design={design}
+                                    updateDesign={updateDesign}
+                                    onSave={saveDesign}
+                                    onExportSheet={() => exportSheet(design)}
+                                    onExportDesign={() => exportDesign(design)}
+                                    onShare={() => shareDesign(design)}
+                                    busy={busy}
+                                    saveStatus={saveStatus}
+                                    onCopyColor={copyColor}
+                                    activeStep={activeStep}
+                                    onStepChange={focusStep}
+                                />
+                            </div>
+                        </div>
 
-                    {tab === "materials" && <MaterialsView onApplyPalette={applyPalette} />}
-                </main>
-            )}
+                        {showMobileDock && <MobilePreviewDock design={design} />}
+                    </>
+                )}
 
-            <Footer onOpenTracer={openTracer} />
+                {tab === "library" && (
+                    <DesignLibrary
+                        designs={workspace.designs}
+                        onOpen={openDesign}
+                        onDuplicate={duplicateDesign}
+                        onDelete={deleteDesign}
+                        onNew={createFreshDesign}
+                        onExportAll={exportBackup}
+                        onImport={importBackup}
+                        onExportSheet={target => exportSheet(target)}
+                        busy={busy}
+                    />
+                )}
 
-            {tab === "design" && !showTracer && (
+                {tab === "materials" && <MaterialsView onApplyPalette={applyPalette} />}
+            </main>
+
+            <Footer />
+
+            {tab === "design" && (
                 <div className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink bg-paper/95 px-3 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 shadow-[0_-6px_22px_rgba(0,0,0,0.14)] backdrop-blur md:hidden">
-                    <div className="mx-auto flex max-w-lg gap-2">
+                    <div className="mx-auto flex max-w-xs gap-2">
                         <button
                             type="button"
                             onClick={saveDesign}
-                            className="flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-ink bg-ink px-2 text-[11px] font-bold text-paper"
+                            aria-label="Guardar diseño en este dispositivo"
+                            title="Guardar diseño en este dispositivo"
+                            className="grid min-h-12 flex-1 place-items-center rounded-xl border-2 border-ink bg-ink text-paper"
                         >
-                            <Save size={15} />
-                            Guardar
+                            <Save size={18} />
                         </button>
                         <button
                             type="button"
                             onClick={() => exportSheet(design)}
                             disabled={busy}
-                            className="flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-xl border border-ink/30 bg-white px-2 text-[11px] font-bold text-ink disabled:opacity-60"
+                            aria-label="Descargar ficha PNG"
+                            title="Descargar ficha PNG"
+                            className="grid min-h-12 flex-1 place-items-center rounded-xl border border-ink/30 bg-white text-ink disabled:opacity-60"
                         >
-                            <FileText size={15} />
-                            Ficha
+                            <FileText size={18} />
                         </button>
                         <button
                             type="button"
                             onClick={() => shareDesign(design)}
                             disabled={busy}
-                            className="flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-xl border border-ink/30 bg-white px-2 text-[11px] font-bold text-ink disabled:opacity-60"
+                            aria-label="Compartir ficha"
+                            title="Compartir ficha"
+                            className="grid min-h-12 flex-1 place-items-center rounded-xl border border-ink/30 bg-white text-ink disabled:opacity-60"
                         >
-                            <Share2 size={15} />
-                            Compartir
+                            <Share2 size={18} />
                         </button>
                     </div>
                 </div>

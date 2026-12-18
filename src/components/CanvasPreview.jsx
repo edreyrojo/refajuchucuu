@@ -27,7 +27,7 @@ function inside(point, rect) {
         && point.y <= rect.y + rect.h;
 }
 
-export default function CanvasPreview({ design, onToggleTexture, onSelectZone }) {
+export default function CanvasPreview({ design, onToggleTexture, onSelectZone, onSelectColor }) {
     const canvasRef = useRef(null);
     const wrapperRef = useRef(null);
     const [showGuides, setShowGuides] = useState(false);
@@ -436,7 +436,7 @@ export default function CanvasPreview({ design, onToggleTexture, onSelectZone })
                 <span className="font-mono font-bold text-ink">{design.fabric.hex.toUpperCase()}</span>
             </div>
 
-            <PaletteSummary design={design} />
+            <PaletteSummary design={design} onSelectColor={onSelectColor} />
         </section>
     );
 }
