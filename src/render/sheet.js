@@ -346,9 +346,10 @@ function drawNotesAndFrames(ctx, design) {
         drawSwatch(ctx, 666, y - 9, 12, roleColor(frame.fill), 3);
         drawSwatch(ctx, 682, y - 9, 12, roleColor(frame.accent), 3);
 
+        const hasNextFrame = index < design.frames.length - 1;
         const detail = isPanel
             ? `Golpe ${index + 1} · ${type} · ${stitch} · área libre ${Math.round(design.layout.clearWidth * 100)}% × ${Math.round(design.layout.clearHeight * 100)}%`
-            : `Golpe ${index + 1} · ${type} · ${stitch} · ${frame.thickness} px · sep. ${frame.gap} px · sup. ${frame.topMode === "open" ? "abierta" : "cerrada"}`;
+            : `Golpe ${index + 1} · ${type} · ${stitch} · ${frame.thickness} px${hasNextFrame ? ` · sep. ${frame.gap} px` : ""} · sup. ${frame.topMode === "open" ? "abierta" : "cerrada"}`;
 
         drawText(ctx, detail, 704, y, { size: 12, weight: "600", maxWidth: 466 });
         drawText(

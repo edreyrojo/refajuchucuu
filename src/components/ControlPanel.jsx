@@ -28,7 +28,6 @@ import {
     getSlotDefinitions
 } from "../domain/catalog";
 import { designDiagnostics, frameCountLabel } from "../domain/design";
-import { getGeometry } from "../render/geometry";
 
 const PROPORTION_ICONS = { square: Square, long: RectangleVertical };
 const NECKLINE_ICONS = { round: Circle, square: Square };
@@ -138,7 +137,7 @@ function Section({ id, active, number, title, badge = null, children }) {
                 <h3 className="font-display text-sm font-bold text-ink">{title}</h3>
                 {badge}
             </div>
-            <div className="px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
+            <div className="@container px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
         </section>
     );
 }
@@ -149,45 +148,55 @@ function ChoiceButton({ active, onClick, icon: Icon, title, subtitle }) {
             type="button"
             onClick={onClick}
             aria-pressed={active}
-            className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-xl border p-2 text-center transition ${
+            className={`flex min-h-12 w-full items-center gap-1.5 rounded-xl border px-2 py-1.5 text-left transition ${
                 active
-                    ? "border-ink bg-ink text-paper shadow-[3px_3px_0_#d19a3e]"
-                    : "border-ink/30 bg-white/70 text-ink hover:-translate-y-0.5 hover:bg-white"
+                    ? "border-ink bg-ink text-paper shadow-[2px_2px_0_#d19a3e]"
+                    : "border-ink/25 bg-white text-ink hover:border-ink/45 hover:bg-cream/40"
             }`}
         >
-            <Icon size={18} />
-            <span className="text-[11px] font-bold leading-tight">{title}</span>
-            {subtitle && (
-                <span className={`text-[9px] leading-tight ${active ? "text-paper/70" : "text-muted"}`}>
-                    {subtitle}
-                </span>
-            )}
+            <span
+                className={`grid h-5 w-5 shrink-0 place-items-center rounded-md ${
+                    active ? "bg-paper/15 text-paper" : "bg-cream text-wine"
+                }`}
+            >
+                <Icon size={12} />
+            </span>
+            <span className="min-w-0">
+                <span className="block whitespace-nowrap text-[10px] font-bold leading-tight">{title}</span>
+                {subtitle && (
+                    <span className={`block whitespace-nowrap text-[8px] leading-tight ${active ? "text-paper/70" : "text-muted"}`}>
+                        {subtitle}
+                    </span>
+                )}
+            </span>
         </button>
     );
 }
 
-function SwitchRow({ checked, onChange, title, description }) {
+function SwitchRow({ checked, onChange, title, description, className = "" }) {
     return (
         <button
             type="button"
             onClick={() => onChange(!checked)}
             aria-pressed={checked}
-            className="mt-2 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-ink/20 bg-paper px-3 text-left"
+            className={`${className} flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border border-ink/20 bg-white px-2.5 py-2 text-left transition hover:bg-cream/40`}
         >
-            <span>
-                <span className="block text-[11px] font-bold text-ink">{title}</span>
-                <span className="block text-[10px] text-muted">{description}</span>
+            <span className="min-w-0">
+                <span className="block text-[10px] font-bold leading-tight text-ink">{title}</span>
+                {description && (
+                    <span className="mt-0.5 block text-[9px] leading-snug text-muted">{description}</span>
+                )}
             </span>
             <span
-                className={`relative h-6 w-11 shrink-0 rounded-full border border-ink/40 transition ${
+                className={`relative h-5 w-9 shrink-0 rounded-full border border-ink/40 transition ${
                     checked ? "bg-teal" : "bg-ink/15"
                 }`}
             >
                 <span
-                    className={`absolute top-0.5 rounded-full bg-white shadow transition ${
-                        checked ? "left-[22px]" : "left-0.5"
+                    className={`absolute top-[2px] rounded-full bg-white shadow transition ${
+                        checked ? "left-[18px]" : "left-[2px]"
                     }`}
-                    style={{ height: 18, width: 18 }}
+                    style={{ height: 14, width: 14 }}
                 />
             </span>
         </button>
@@ -251,8 +260,6 @@ export default function ControlPanel({
     const slots = getSlotDefinitions(design.patternId);
     const diagnostics = designDiagnostics(design);
     const selectedProportion = PROPORTIONS.find(item => item.id === design.proportion) || PROPORTIONS[1];
-    const selectedNeckline = NECKLINE_SHAPES.find(item => item.id === design.neckline.shape) || NECKLINE_SHAPES[0];
-    const frameLayout = getGeometry(design).layout;
     const hasPanel = design.frames.some(frame => frame.type === "panel");
     const threadColors = {
         base: design.threads.base.hex,
@@ -312,41 +319,48 @@ export default function ControlPanel({
                 number="1"
                 title="Forma y cuello"
             >
-                <div className="grid grid-cols-2 gap-2">
-                    {PROPORTIONS.map(proportion => (
-                        <ChoiceButton
-                            key={proportion.id}
-                            active={design.proportion === proportion.id}
-                            onClick={() => updateDesign({ proportion: proportion.id })}
-                            icon={PROPORTION_ICONS[proportion.id] || RectangleVertical}
-                            title={proportion.name}
-                            subtitle={proportion.id === "square" ? "Ancho y alto" : "Más larga"}
-                        />
-                    ))}
-                </div>
-                <p className="mt-2 rounded-xl border border-ink/15 bg-paper p-2.5 text-[11px] leading-relaxed text-muted">
-                    <strong className="text-ink">{selectedProportion.name}:</strong> {selectedProportion.description}
-                </p>
+                <div className="grid gap-2 @md:grid-cols-2">
+                    <div className="rounded-2xl border border-ink/15 bg-paper p-2.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-muted">Proporción</p>
+                        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                            {PROPORTIONS.map(proportion => (
+                                <ChoiceButton
+                                    key={proportion.id}
+                                    active={design.proportion === proportion.id}
+                                    onClick={() => updateDesign({ proportion: proportion.id })}
+                                    icon={PROPORTION_ICONS[proportion.id] || RectangleVertical}
+                                    title={proportion.name}
+                                    subtitle={proportion.id === "square" ? "Ancho y alto" : "Más larga"}
+                                />
+                            ))}
+                        </div>
+                        <p className="mt-2 text-[10px] leading-snug text-muted">
+                            <strong className="text-ink">{selectedProportion.name}:</strong> {selectedProportion.description}
+                        </p>
+                    </div>
 
-                <p className="mt-3 text-[10px] font-bold uppercase tracking-wide text-muted">Escote</p>
-                <div className="mt-1 grid grid-cols-2 gap-2">
-                    {NECKLINE_SHAPES.map(shape => (
-                        <ChoiceButton
-                            key={shape.id}
-                            active={design.neckline.shape === shape.id}
-                            onClick={() => updateNeckline({ shape: shape.id })}
-                            icon={NECKLINE_ICONS[shape.id] || Circle}
-                            title={shape.name}
+                    <div className="rounded-2xl border border-ink/15 bg-paper p-2.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-muted">Escote</p>
+                        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                            {NECKLINE_SHAPES.map(shape => (
+                                <ChoiceButton
+                                    key={shape.id}
+                                    active={design.neckline.shape === shape.id}
+                                    onClick={() => updateNeckline({ shape: shape.id })}
+                                    icon={NECKLINE_ICONS[shape.id] || Circle}
+                                    title={shape.name}
+                                />
+                            ))}
+                        </div>
+                        <SwitchRow
+                            className="mt-2"
+                            checked={design.neckline.slit}
+                            onChange={value => updateNeckline({ slit: value })}
+                            title="Abertura vertical corta"
+                            description="Ranura breve bajo el cuello, como en el huipil tradicional."
                         />
-                    ))}
+                    </div>
                 </div>
-
-                <SwitchRow
-                    checked={design.neckline.slit}
-                    onChange={value => updateNeckline({ slit: value })}
-                    title="Abertura vertical corta"
-                    description="Una ranura breve bajo el cuello, como en el huipil tradicional."
-                />
 
                 <div className="mt-3 border-t border-dashed border-ink/15 pt-3">
                     <p className="text-[10px] font-bold uppercase tracking-wide text-muted">Borda del cuello</p>
@@ -364,7 +378,7 @@ export default function ControlPanel({
                         />
                     </div>
 
-                    <div className="mt-2 grid grid-cols-2 gap-2">
+                    <div className="mt-2 grid grid-cols-2 gap-2 @sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] @sm:items-end">
                         <Field label="Puntada">
                             <select
                                 value={design.neckline.stitch}
@@ -390,22 +404,18 @@ export default function ControlPanel({
                         </Field>
                     </div>
 
-                    <p className="mt-2 rounded-xl border border-teal/25 bg-teal/10 p-2.5 text-[10px] leading-relaxed text-teal">
+                    <p className="mt-2 rounded-lg border border-teal/20 bg-teal/10 px-2.5 py-1.5 text-[9px] leading-snug text-teal">
                         El cuello no depende de los golpes: tiene su propia puntada, grosor y color.
                     </p>
                 </div>
 
                 <SwitchRow
+                    className="mt-3 @md:max-w-md"
                     checked={design.includeSkirt}
                     onChange={value => updateDesign({ includeSkirt: value })}
                     title="Incluir falda coordinada"
                     description="Se deja para una etapa posterior; no afecta el huipil."
                 />
-
-                <p className="mt-2 text-[10px] leading-snug text-muted">
-                    Cuello seleccionado: <strong className="text-ink">{selectedNeckline.name}</strong>
-                    {design.neckline.slit ? " con abertura vertical" : " sin abertura"}.
-                </p>
             </Section>
 
             <Section
@@ -437,18 +447,6 @@ export default function ControlPanel({
                     </span>
                 }
             >
-                    {frameLayout && (
-                        <div className="mb-2 rounded-xl border border-teal/25 bg-teal/10 p-2.5 text-[10px] leading-relaxed text-teal">
-                            <strong>Área libre central:</strong>{" "}
-                            {Math.round(frameLayout.clear.w)} × {Math.round(frameLayout.clear.h)} unidades.
-                            Se recalcula al cambiar golpes, márgenes y proporción.
-                        </div>
-                    )}
-
-                    <p className="mb-2 text-[10px] leading-relaxed text-muted">
-                        Los colores Base, Contraste y Acento se definen en el paso <strong className="text-ink">Colores de hilo</strong>.
-                    </p>
-
                     <FrameEditor
                         frames={design.frames}
                         threadColors={threadColors}

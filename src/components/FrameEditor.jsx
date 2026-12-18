@@ -6,9 +6,7 @@ import {
     STITCHES,
     THREAD_ROLES
 } from "../domain/catalog";
-
-const selectClass =
-    "min-h-10 w-full rounded-lg border border-ink/20 bg-white px-2 text-[11px] text-ink outline-none focus:border-wine focus:ring-2 focus:ring-wine/20";
+import PatternIcon from "./PatternIcons";
 
 const FRAME_COLOR_FIELDS = [
     { id: "outline", label: "Contorno" },
@@ -43,8 +41,8 @@ function ColorRolePicker({ label, value, onChange, threadColors, ariaLabel, alig
     }, [open]);
 
     return (
-        <div ref={rootRef} className="relative">
-            <span className="text-[9px] font-bold uppercase tracking-wide text-muted">
+        <div ref={rootRef} className="relative min-w-0 @md:flex @md:items-center @md:gap-1.5">
+            <span className="block shrink-0 text-[9px] font-bold uppercase tracking-wide text-muted @md:whitespace-nowrap">
                 {label}
             </span>
             <button
@@ -53,7 +51,7 @@ function ColorRolePicker({ label, value, onChange, threadColors, ariaLabel, alig
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 aria-label={ariaLabel}
-                className="mt-1 flex min-h-10 w-full items-center justify-between gap-1 rounded-lg border border-ink/20 bg-white px-1.5 text-left text-[11px] text-ink outline-none focus:border-wine focus:ring-2 focus:ring-wine/20"
+                className="mt-1 flex min-h-10 w-full min-w-0 items-center justify-between gap-1 rounded-lg border border-ink/20 bg-white px-1.5 text-left text-[11px] text-ink outline-none focus:border-wine focus:ring-2 focus:ring-wine/20 @md:mt-0 @md:w-auto @md:flex-1"
             >
                 <span className="flex min-w-0 items-center gap-1">
                     <span
@@ -119,6 +117,94 @@ function ColorRolePicker({ label, value, onChange, threadColors, ariaLabel, alig
     );
 }
 
+function IconSelect({ value, options, onChange, ariaLabel, align = "left" }) {
+    const [open, setOpen] = useState(false);
+    const rootRef = useRef(null);
+    const selected = options.find(option => option.value === value) || options[0];
+
+    useEffect(() => {
+        if (!open) return undefined;
+
+        const handlePointerDown = event => {
+            if (!rootRef.current?.contains(event.target)) setOpen(false);
+        };
+        const handleKeyDown = event => {
+            if (event.key === "Escape") setOpen(false);
+        };
+
+        document.addEventListener("pointerdown", handlePointerDown);
+        document.addEventListener("keydown", handleKeyDown);
+        return () => {
+            document.removeEventListener("pointerdown", handlePointerDown);
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [open]);
+
+    return (
+        <div ref={rootRef} className="relative min-w-0">
+            <button
+                type="button"
+                onClick={() => setOpen(current => !current)}
+                aria-haspopup="listbox"
+                aria-expanded={open}
+                aria-label={ariaLabel}
+                className="mt-1 flex min-h-10 w-full items-center justify-between gap-1.5 rounded-lg border border-ink/20 bg-white px-2 text-left text-[11px] text-ink outline-none focus:border-wine focus:ring-2 focus:ring-wine/20"
+            >
+                <span className="flex min-w-0 items-center gap-1.5">
+                    {selected?.icon && (
+                        <PatternIcon name={selected.icon} className="h-4 w-4 shrink-0 text-wine" />
+                    )}
+                    <span className="truncate text-[10px] font-bold">{selected?.label}</span>
+                </span>
+                <ChevronDown
+                    size={12}
+                    className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
+                />
+            </button>
+
+            {open && (
+                <ul
+                    role="listbox"
+                    aria-label={ariaLabel}
+                    className={`absolute top-full z-40 mt-1 w-52 overflow-hidden rounded-xl border-2 border-ink bg-paper p-1 shadow-lg ${
+                        align === "right" ? "right-0" : "left-0"
+                    }`}
+                >
+                    {options.map(option => {
+                        const active = option.value === value;
+
+                        return (
+                            <li key={option.value} role="option" aria-selected={active}>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        onChange(option.value);
+                                        setOpen(false);
+                                    }}
+                                    className={`flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left transition ${
+                                        active ? "bg-ink text-paper" : "text-ink hover:bg-cream"
+                                    }`}
+                                >
+                                    {option.icon && (
+                                        <PatternIcon
+                                            name={option.icon}
+                                            className={`h-4 w-4 shrink-0 ${active ? "text-gold" : "text-wine"}`}
+                                        />
+                                    )}
+                                    <span className="min-w-0 flex-1 truncate text-[11px] font-bold">
+                                        {option.label}
+                                    </span>
+                                    {active && <Check size={13} className="shrink-0" />}
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </div>
+    );
+}
+
 function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
     const [open, setOpen] = useState(index === 0);
     const typeName = FRAME_TYPES.find(type => type.id === frame.type)?.name || "Golpe";
@@ -131,9 +217,20 @@ function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
     const detail = isPanel
         ? `${typeName} · ${stitchName} · área libre`
         : `${typeName} · ${stitchName} · ${frame.thickness} px`;
+    const typeOptions = availableTypes.map(type => ({
+        value: type.id,
+        label: type.name,
+        icon: type.id
+    }));
+    const stitchOptions = STITCHES.map(stitch => ({
+        value: stitch.id,
+        label: stitch.name,
+        icon: stitch.id
+    }));
 
-    const changeType = event => {
-        const nextType = event.target.value;
+    const update = patch => onChange({ ...frame, ...patch });
+
+    const changeType = nextType => {
         const patch = { type: nextType };
 
         if (nextType === "borde" && frame.thickness < 28) {
@@ -145,10 +242,8 @@ function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
         update(patch);
     };
 
-    const update = patch => onChange({ ...frame, ...patch });
-
     return (
-        <div className="rounded-xl border border-ink/15 bg-paper">
+        <div className="@container rounded-xl border border-ink/15 bg-paper">
             <div className="flex items-center gap-1.5 p-2">
                 <button
                     type="button"
@@ -156,12 +251,9 @@ function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
                     aria-expanded={open}
                     className="flex min-h-10 flex-1 items-center gap-2 rounded-lg px-1 text-left transition hover:bg-cream/50"
                 >
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink text-[10px] font-bold text-paper">
-                        {index + 1}
-                    </span>
                     <span className="min-w-0">
                         <span className="block truncate text-[11px] font-bold text-ink">
-                            Golpe {index + 1} · {position}
+                            {index + 1} - {position}
                         </span>
                         <span className="block truncate text-[10px] text-muted">
                             {detail}
@@ -198,31 +290,26 @@ function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
             {open && (
                 <div className="border-t border-dashed border-ink/15 p-2.5">
                     <div className="grid grid-cols-2 gap-2">
-                        <label className="block">
+                        <div className="min-w-0">
                             <span className="text-[10px] font-bold uppercase tracking-wide text-muted">Tipo</span>
-                            <select
+                            <IconSelect
                                 value={frame.type}
+                                options={typeOptions}
                                 onChange={changeType}
-                                className={`${selectClass} mt-1`}
-                            >
-                                {availableTypes.map(type => (
-                                    <option key={type.id} value={type.id}>{type.name}</option>
-                                ))}
-                            </select>
-                        </label>
+                                ariaLabel={`Tipo de golpe ${index + 1}`}
+                            />
+                        </div>
 
-                        <label className="block">
+                        <div className="min-w-0">
                             <span className="text-[10px] font-bold uppercase tracking-wide text-muted">Puntada</span>
-                            <select
+                            <IconSelect
                                 value={frame.stitch}
-                                onChange={event => update({ stitch: event.target.value })}
-                                className={`${selectClass} mt-1`}
-                            >
-                                {STITCHES.map(stitch => (
-                                    <option key={stitch.id} value={stitch.id}>{stitch.name}</option>
-                                ))}
-                            </select>
-                        </label>
+                                options={stitchOptions}
+                                onChange={stitch => update({ stitch })}
+                                ariaLabel={`Puntada del golpe ${index + 1}`}
+                                align="right"
+                            />
+                        </div>
                     </div>
 
                     {isPanel ? (
@@ -234,7 +321,7 @@ function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
                         </p>
                     ) : (
                         <>
-                            <div className="mt-2 grid grid-cols-2 gap-2">
+                            <div className={`mt-2 grid gap-2 ${index < total - 1 ? "grid-cols-2" : "grid-cols-1"}`}>
                                 <label className="block">
                                     <span className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wide text-muted">
                                         Grosor <span className="font-mono text-ink">{frame.thickness} px</span>
@@ -251,21 +338,26 @@ function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
                                     />
                                 </label>
 
-                                <label className="block">
-                                    <span className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wide text-muted">
-                                        Separación <span className="font-mono text-ink">{frame.gap} px</span>
-                                    </span>
-                                    <input
-                                        type="range"
-                                        min="0"
-                                        max="20"
-                                        step="1"
-                                        value={frame.gap}
-                                        onChange={event => update({ gap: Number(event.target.value) })}
-                                        className="mt-2 w-full accent-wine"
-                                        aria-label={`Separación del golpe ${index + 1}`}
-                                    />
-                                </label>
+                                {index < total - 1 && (
+                                    <label
+                                        className="block"
+                                        title={`Separación entre el golpe ${index + 1} y el golpe ${index + 2}`}
+                                    >
+                                        <span className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wide text-muted">
+                                            Separación <span className="font-mono text-ink">{frame.gap} px</span>
+                                        </span>
+                                        <input
+                                            type="range"
+                                            min="0"
+                                            max="20"
+                                            step="1"
+                                            value={frame.gap}
+                                            onChange={event => update({ gap: Number(event.target.value) })}
+                                            className="mt-2 w-full accent-wine"
+                                            aria-label={`Separación entre el golpe ${index + 1} y el golpe ${index + 2}`}
+                                        />
+                                    </label>
+                                )}
                             </div>
 
                             {isBorde && (
@@ -298,58 +390,60 @@ function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
                         ))}
                     </div>
 
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-2 text-ink">
-                            <input
-                                type="checkbox"
-                                checked={frame.accents !== "none"}
-                                onChange={event => update({
-                                    accents: event.target.checked
-                                        ? (frame.accents === "centers" ? "centers" : "corners")
-                                        : "none"
-                                })}
-                                className="h-4 w-4 accent-wine"
-                            />
-                            <span className="text-[10px] font-bold">Acentos</span>
-                        </label>
+                    <div className="mt-2 grid grid-cols-2 items-start gap-2">
+                        <div className="min-w-0 @md:flex @md:flex-wrap @md:items-center @md:gap-1.5">
+                            <label className="inline-flex min-h-9 w-full cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-1.5 text-ink @md:w-auto @md:px-2">
+                                <input
+                                    type="checkbox"
+                                    checked={frame.accents !== "none"}
+                                    onChange={event => update({
+                                        accents: event.target.checked
+                                            ? (frame.accents === "centers" ? "centers" : "corners")
+                                            : "none"
+                                    })}
+                                    className="h-4 w-4 shrink-0 accent-wine"
+                                />
+                                <span className="whitespace-nowrap text-[9px] font-bold @md:text-[10px]">Acentos</span>
+                            </label>
 
-                        {frame.accents !== "none" && (
-                            <div className="inline-flex overflow-hidden rounded-lg border border-ink/20 bg-white p-0.5">
-                                {ACCENT_CHOICES.map(accent => (
-                                    <button
-                                        key={accent.id}
-                                        type="button"
-                                        onClick={() => update({ accents: accent.id })}
-                                        aria-pressed={frame.accents === accent.id}
-                                        className={`min-h-8 rounded-md px-2 text-[10px] font-bold transition ${
-                                            frame.accents === accent.id
-                                                ? "bg-ink text-paper"
-                                                : "text-ink hover:bg-cream"
-                                        }`}
-                                    >
-                                        {accent.name}
-                                    </button>
-                                ))}
-                            </div>
+                            {frame.accents !== "none" && (
+                                <div className="mt-1 inline-flex overflow-hidden rounded-lg border border-ink/20 bg-white p-0.5 @md:mt-0">
+                                    {ACCENT_CHOICES.map(accent => (
+                                        <button
+                                            key={accent.id}
+                                            type="button"
+                                            onClick={() => update({ accents: accent.id })}
+                                            aria-pressed={frame.accents === accent.id}
+                                            className={`min-h-7 rounded-md px-1.5 text-[9px] font-bold transition @md:px-2 @md:text-[10px] ${
+                                                frame.accents === accent.id
+                                                    ? "bg-ink text-paper"
+                                                    : "text-ink hover:bg-cream"
+                                            }`}
+                                        >
+                                            {accent.name}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {!isPanel && (
+                            <label
+                                title="Sin barra superior: las bandas suben hasta el hombro. Desmarca para cerrar el golpe arriba."
+                                className="inline-flex min-h-9 w-full cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-1.5 text-ink @md:px-2"
+                            >
+                                <input
+                                    type="checkbox"
+                                    checked={(frame.topMode || "closed") === "open"}
+                                    onChange={event => update({ topMode: event.target.checked ? "open" : "closed" })}
+                                    className="h-4 w-4 shrink-0 accent-wine"
+                                />
+                                <span className="text-[9px] font-bold leading-tight @md:whitespace-nowrap @md:text-[10px]">
+                                    Abierto al hombro
+                                </span>
+                            </label>
                         )}
                     </div>
-
-                    {!isPanel && (
-                        <label className="mt-2 flex min-h-9 cursor-pointer items-start gap-2 rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-ink">
-                            <input
-                                type="checkbox"
-                                checked={(frame.topMode || "closed") === "open"}
-                                onChange={event => update({ topMode: event.target.checked ? "open" : "closed" })}
-                                className="mt-0.5 h-4 w-4 accent-wine"
-                            />
-                            <span className="min-w-0">
-                                <span className="block text-[10px] font-bold">Abierto al hombro</span>
-                                <span className="block text-[9px] leading-snug text-muted">
-                                    Sin barra superior: las bandas suben hasta el hombro. Desmarca para cerrar el golpe arriba.
-                                </span>
-                            </span>
-                        </label>
-                    )}
                 </div>
             )}
         </div>
@@ -382,17 +476,18 @@ export default function FrameEditor({ frames, onChange, threadColors = {} }) {
         <div>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[11px] leading-snug text-muted">
-                    Del exterior al interior. Cada golpe puede tener su propio tipo, puntada, grosor y combinación de hilos.
+                    Cada golpe puede tener su propio tipo, puntada, grosor y combinación de hilos.
                 </p>
                 <button
                     type="button"
                     onClick={addFrame}
                     disabled={frames.length >= 4 || hasPanel}
                     title={hasPanel ? "Quita el panel diagonal para usar varios golpes" : "Agregar otro golpe"}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-ink/25 bg-white px-2 text-[10px] font-bold text-ink transition hover:bg-cream disabled:cursor-not-allowed disabled:opacity-40"
+                    aria-label="Agregar golpe"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-ink/25 bg-white px-2.5 text-[10px] font-bold text-ink transition hover:bg-cream disabled:cursor-not-allowed disabled:opacity-40"
                 >
                     <Plus size={13} />
-                    Agregar golpe
+                    Golpe
                 </button>
             </div>
 

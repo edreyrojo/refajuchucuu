@@ -11,6 +11,21 @@ function edgeWidthFor(thickness) {
     return Math.max(2.2, Math.min(7, thickness * 0.18));
 }
 
+// Que el borde de cada golpe (incluido el zigzag y el brillo de la cadenilla)
+// quede dentro de su banda. Así la separación entre golpes es tela limpia y
+// no se cierra visualmente por los trazos de los golpes vecinos.
+function edgeSpreadFor(width, stitch, detailed) {
+    if (stitch === "zigzag") {
+        return Math.max(3, width * 1.1) + width / 2 + 0.6;
+    }
+
+    if (stitch === "recto") {
+        return width / 2 + 0.6;
+    }
+
+    return width / 2 + (detailed ? 1.2 : 0.6);
+}
+
 function openBandPath(rect, thickness, topY) {
     const { x, y, w, h } = rect;
     const t = Math.min(thickness, w / 2, h / 2);
@@ -50,33 +65,52 @@ function drawBandEdges(ctx, frame, colors, detailed, topY) {
     const thickness = frame.def.thickness;
     const stitch = frame.def.stitch;
     const open = frame.def.topMode === "open";
+    const outerWidth = edgeWidthFor(thickness);
+    const innerWidth = Math.max(1.8, outerWidth * 0.7);
+    const safeThickness = Math.min(thickness, outer.w / 2, outer.h / 2);
+    const outerOffset = Math.min(
+        safeThickness / 2,
+        edgeSpreadFor(outerWidth, stitch, detailed)
+    );
+    const innerOffset = safeThickness - Math.min(
+        safeThickness / 2,
+        edgeSpreadFor(innerWidth, stitch, detailed)
+    );
 
     if (open) {
         drawStitchPath(
             ctx,
-            uLinePoints(outer, 0, topY),
+            uLinePoints(outer, outerOffset, topY),
             outline,
-            edgeWidthFor(thickness),
+            outerWidth,
             stitch,
             false,
             detailed
         );
         drawStitchPath(
             ctx,
-            uLinePoints(outer, thickness, topY),
+            uLinePoints(outer, innerOffset, topY),
             outline,
-            Math.max(1.8, edgeWidthFor(thickness) * 0.7),
+            innerWidth,
             stitch,
             false,
             detailed
         );
     } else {
-        drawStitchPath(ctx, rectPoints(outer), outline, edgeWidthFor(thickness), stitch, true, detailed);
         drawStitchPath(
             ctx,
-            rectPoints(inner),
+            rectPoints(insetRect(outer, outerOffset)),
             outline,
-            Math.max(1.8, edgeWidthFor(thickness) * 0.7),
+            outerWidth,
+            stitch,
+            true,
+            detailed
+        );
+        drawStitchPath(
+            ctx,
+            rectPoints(insetRect(inner, -Math.max(0, safeThickness - innerOffset))),
+            outline,
+            innerWidth,
             stitch,
             true,
             detailed
