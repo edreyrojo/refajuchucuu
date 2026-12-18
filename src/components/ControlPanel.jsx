@@ -41,7 +41,7 @@ const STEPS = [
 
 function StepBar({ activeStep, onStepChange }) {
     return (
-        <div className="sticky top-[calc(env(safe-area-inset-top)_+_var(--mobile-dock-offset))] z-20 border-y border-ink/15 bg-paper/95 px-4 py-2.5 backdrop-blur sm:px-5 md:top-0">
+        <div className="sticky top-0 z-20 border-y border-ink/15 bg-paper/95 px-4 py-2.5 backdrop-blur sm:px-5">
             <div className="flex items-center justify-between gap-2">
                 <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-muted">
                     Paso {activeStep + 1} de {STEPS.length}

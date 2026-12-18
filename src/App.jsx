@@ -5,7 +5,7 @@ import CanvasPreview from "./components/CanvasPreview";
 import ControlPanel from "./components/ControlPanel";
 import DesignLibrary from "./components/DesignLibrary";
 import MaterialsView from "./components/MaterialsView";
-import MobilePreviewDock from "./components/MobilePreviewDock";
+import PaletteSummary from "./components/PaletteSummary";
 import Footer from "./components/Footer";
 import { createDesign, newId, nowIso, sanitizeDesign } from "./domain/design";
 import { HOUSE_PALETTES } from "./domain/catalog";
@@ -30,8 +30,10 @@ export default function App() {
     const [saveStatus, setSaveStatus] = useState("idle");
     const [busy, setBusy] = useState(false);
     const [notice, setNotice] = useState(null);
-    const [showMobileDock, setShowMobileDock] = useState(false);
     const [activeStep, setActiveStep] = useState(0);
+    const [isMobile, setIsMobile] = useState(
+        () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches
+    );
 
     const workspaceRef = useRef(workspace);
     const touchedRef = useRef(false);
@@ -64,26 +66,13 @@ export default function App() {
     }, [notice]);
 
     useEffect(() => {
-        if (tab !== "design") {
-            setShowMobileDock(false);
-            return undefined;
-        }
+        const query = window.matchMedia("(max-width: 767px)");
+        const handleChange = event => setIsMobile(event.matches);
 
-        const preview = document.getElementById("vista-previa");
-        if (!preview) return undefined;
-
-        const observer = new IntersectionObserver(
-            entries => {
-                const entry = entries[0];
-                if (!entry) return;
-                setShowMobileDock(!entry.isIntersecting && entry.boundingClientRect.top < 0);
-            },
-            { threshold: 0 }
-        );
-
-        observer.observe(preview);
-        return () => observer.disconnect();
-    }, [tab]);
+        setIsMobile(query.matches);
+        query.addEventListener?.("change", handleChange);
+        return () => query.removeEventListener?.("change", handleChange);
+    }, []);
 
     const notify = (text, tone = "success") => setNotice({ text, tone });
 
@@ -398,74 +387,93 @@ export default function App() {
         }, 120);
     }, []);
 
+    const mobileDesign = isMobile && tab === "design";
+
+    const controlPanelProps = {
+        design,
+        updateDesign,
+        onSave: saveDesign,
+        onExportSheet: () => exportSheet(design),
+        onExportDesign: () => exportDesign(design),
+        onShare: () => shareDesign(design),
+        busy,
+        saveStatus,
+        onCopyColor: copyColor,
+        activeStep,
+        onStepChange: focusStep
+    };
+
     return (
         <div
             className="relative isolate min-h-screen overflow-x-clip text-ink"
-            style={{
-                paddingTop: "env(safe-area-inset-top)",
-                "--mobile-dock-offset": showMobileDock
-                    ? "calc(var(--mobile-dock-height) + 0.5rem)"
-                    : "0px"
-            }}
+            style={{ paddingTop: mobileDesign ? undefined : "env(safe-area-inset-top)" }}
         >
             <div className="pointer-events-none fixed inset-0 -z-10 bg-[linear-gradient(45deg,transparent_45%,#7c2d2d_45%,#7c2d2d_48%,transparent_48%),linear-gradient(-45deg,transparent_45%,#d19a3e_45%,#d19a3e_48%,transparent_48%)] bg-[length:38px_38px] opacity-[0.07]" />
 
-            <div className="h-2 w-full bg-[repeating-linear-gradient(90deg,#211b18_0_18px,#a52b32_18px_36px,#d19a3e_36px_54px,#1e6d68_54px_72px)]" />
-
-            <Header tab={tab} onTabChange={changeTab} />
-
-            <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-2 sm:px-8 md:pb-16">
-                {tab === "design" && (
-                    <>
-                        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-12">
-                            <div className="w-full md:col-span-5 md:sticky md:top-4">
-                                <CanvasPreview
-                                    design={design}
-                                    onToggleTexture={value => updateDesign({ texture: value })}
-                                    onSelectZone={focusZone}
-                                    onSelectColor={focusColorSlot}
-                                />
-                            </div>
-
-                            <div className="w-full md:col-span-7">
-                                <ControlPanel
-                                    design={design}
-                                    updateDesign={updateDesign}
-                                    onSave={saveDesign}
-                                    onExportSheet={() => exportSheet(design)}
-                                    onExportDesign={() => exportDesign(design)}
-                                    onShare={() => shareDesign(design)}
-                                    busy={busy}
-                                    saveStatus={saveStatus}
-                                    onCopyColor={copyColor}
-                                    activeStep={activeStep}
-                                    onStepChange={focusStep}
-                                />
-                            </div>
+            {mobileDesign ? (
+                <div className="fixed inset-0 z-30 flex h-[100dvh] flex-col overflow-hidden bg-cream">
+                    <div className="flex h-1/2 min-h-0 shrink-0 flex-col border-b-2 border-ink bg-paper/95">
+                        <Header tab={tab} onTabChange={changeTab} compact />
+                        <div className="min-h-0 flex-1 px-3 pb-2 pt-1.5">
+                            <CanvasPreview
+                                split
+                                design={design}
+                                onToggleTexture={value => updateDesign({ texture: value })}
+                                onSelectZone={focusZone}
+                                onSelectColor={focusColorSlot}
+                            />
                         </div>
+                    </div>
 
-                        {showMobileDock && <MobilePreviewDock design={design} />}
-                    </>
-                )}
+                    <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-cream px-3 pb-24 pt-2">
+                        <ControlPanel {...controlPanelProps} />
+                        <PaletteSummary design={design} onSelectColor={focusColorSlot} />
+                    </div>
+                </div>
+            ) : (
+                <>
+                    <div className="h-2 w-full bg-[repeating-linear-gradient(90deg,#211b18_0_18px,#a52b32_18px_36px,#d19a3e_36px_54px,#1e6d68_54px_72px)]" />
 
-                {tab === "library" && (
-                    <DesignLibrary
-                        designs={workspace.designs}
-                        onOpen={openDesign}
-                        onDuplicate={duplicateDesign}
-                        onDelete={deleteDesign}
-                        onNew={createFreshDesign}
-                        onExportAll={exportBackup}
-                        onImport={importBackup}
-                        onExportSheet={target => exportSheet(target)}
-                        busy={busy}
-                    />
-                )}
+                    <Header tab={tab} onTabChange={changeTab} />
 
-                {tab === "materials" && <MaterialsView onApplyPalette={applyPalette} />}
-            </main>
+                    <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-2 sm:px-8 md:pb-16">
+                        {tab === "design" && (
+                            <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-12">
+                                <div className="w-full md:col-span-5 md:sticky md:top-4">
+                                    <CanvasPreview
+                                        design={design}
+                                        onToggleTexture={value => updateDesign({ texture: value })}
+                                        onSelectZone={focusZone}
+                                        onSelectColor={focusColorSlot}
+                                    />
+                                </div>
 
-            <Footer />
+                                <div className="w-full md:col-span-7">
+                                    <ControlPanel {...controlPanelProps} />
+                                </div>
+                            </div>
+                        )}
+
+                        {tab === "library" && (
+                            <DesignLibrary
+                                designs={workspace.designs}
+                                onOpen={openDesign}
+                                onDuplicate={duplicateDesign}
+                                onDelete={deleteDesign}
+                                onNew={createFreshDesign}
+                                onExportAll={exportBackup}
+                                onImport={importBackup}
+                                onExportSheet={target => exportSheet(target)}
+                                busy={busy}
+                            />
+                        )}
+
+                        {tab === "materials" && <MaterialsView onApplyPalette={applyPalette} />}
+                    </main>
+
+                    <Footer />
+                </>
+            )}
 
             {tab === "design" && (
                 <div className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink bg-paper/95 px-3 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 shadow-[0_-6px_22px_rgba(0,0,0,0.14)] backdrop-blur md:hidden">

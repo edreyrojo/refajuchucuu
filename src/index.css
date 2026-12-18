@@ -14,8 +14,22 @@
 
 :root {
     color-scheme: light;
-    --mobile-dock-height: 5.75rem;
-    --mobile-dock-offset: 0px;
+}
+
+.mobile-preview-stage {
+    container-type: size;
+}
+
+.mobile-preview-canvas {
+    width: min(100%, calc(100cqh * 0.9));
+    max-height: 100%;
+    aspect-ratio: 9 / 10;
+}
+
+@media (max-width: 767px) {
+    #panel-diseno {
+        scroll-margin-top: 0.5rem;
+    }
 }
 
 html {

@@ -27,7 +27,7 @@ function inside(point, rect) {
         && point.y <= rect.y + rect.h;
 }
 
-export default function CanvasPreview({ design, onToggleTexture, onSelectZone, onSelectColor }) {
+export default function CanvasPreview({ design, onToggleTexture, onSelectZone, onSelectColor, split = false }) {
     const canvasRef = useRef(null);
     const wrapperRef = useRef(null);
     const [showGuides, setShowGuides] = useState(false);
@@ -317,63 +317,93 @@ export default function CanvasPreview({ design, onToggleTexture, onSelectZone, o
     const zoomPercent = Math.round(view.zoom * 100);
 
     return (
-        <section id="vista-previa" className="min-w-0 scroll-mt-16">
-            <div className="mb-2.5 flex items-end justify-between gap-3">
-                <div>
-                    <h2 className="font-display text-base font-bold text-ink sm:text-lg">Vista del diseño</h2>
-                    <p className="mt-0.5 text-[11px] leading-tight text-muted">
-                        Toca el cuello, la tela o un golpe para editar esa parte.
-                    </p>
+        <section
+            id="vista-previa"
+            className={split ? "flex h-full min-h-0 min-w-0 flex-col" : "min-w-0 scroll-mt-16"}
+        >
+            {!split && (
+                <div className="mb-2.5 flex items-end justify-between gap-3">
+                    <div>
+                        <h2 className="font-display text-base font-bold text-ink sm:text-lg">Vista del diseño</h2>
+                        <p className="mt-0.5 text-[11px] leading-tight text-muted">
+                            Toca el cuello, la tela o un golpe para editar esa parte.
+                        </p>
+                    </div>
                 </div>
-            </div>
+            )}
 
-            <div className="relative overflow-hidden rounded-[24px] border-2 border-ink bg-white p-2 shadow-[8px_8px_0_rgba(33,27,24,0.14)] sm:p-4">
-                <div className="pointer-events-none absolute inset-2 rounded-[18px] border border-ink/10 sm:inset-3" />
+            <div
+                className={
+                    split
+                        ? "mobile-preview-stage relative flex h-full min-h-0 items-center justify-center overflow-hidden rounded-[20px] border-2 border-ink bg-white p-1.5 shadow-[4px_4px_0_rgba(33,27,24,0.12)]"
+                        : "relative overflow-hidden rounded-[24px] border-2 border-ink bg-white p-2 shadow-[8px_8px_0_rgba(33,27,24,0.14)] sm:p-4"
+                }
+            >
+                <div
+                    className={
+                        split
+                            ? "pointer-events-none absolute inset-1.5 rounded-[15px] border border-ink/10"
+                            : "pointer-events-none absolute inset-2 rounded-[18px] border border-ink/10 sm:inset-3"
+                    }
+                />
 
-                <div className="absolute right-4 top-4 z-20 flex overflow-hidden rounded-full border border-ink/30 bg-paper/90 text-[10px] font-bold shadow-sm backdrop-blur sm:right-6 sm:top-6">
+                <div
+                    className={`absolute z-20 flex overflow-hidden rounded-full border border-ink/30 bg-paper/90 text-[10px] font-bold shadow-sm backdrop-blur ${
+                        split ? "right-2 top-2" : "right-4 top-4 sm:right-6 sm:top-6"
+                    }`}
+                >
                     <button
                         type="button"
                         onClick={() => texture && onToggleTexture(false)}
                         aria-pressed={!texture}
+                        aria-label="Color plano"
                         className={`inline-flex min-h-8 items-center gap-1 px-2.5 transition ${
                             !texture ? "bg-ink text-paper" : "text-ink hover:bg-cream"
                         }`}
                         title="Muestra los colores planos, sin sombras ni textura"
                     >
-                        <Palette size={12} />
-                        Color plano
+                        <Palette size={13} />
+                        <span className={split ? "sr-only" : ""}>Color plano</span>
                     </button>
                     <button
                         type="button"
                         onClick={() => !texture && onToggleTexture(true)}
                         aria-pressed={texture}
+                        aria-label="Con textura"
                         className={`inline-flex min-h-8 items-center gap-1 px-2.5 transition ${
                             texture ? "bg-ink text-paper" : "text-ink hover:bg-cream"
                         }`}
                         title="Simula la caída de la tela y el brillo del hilo"
                     >
-                        <Eye size={12} />
-                        Con textura
+                        <Eye size={13} />
+                        <span className={split ? "sr-only" : ""}>Con textura</span>
                     </button>
                     <button
                         type="button"
                         onClick={() => setShowGuides(value => !value)}
                         aria-pressed={showGuides}
+                        aria-label="Área libre"
                         className={`inline-flex min-h-8 items-center gap-1 px-2.5 transition ${
                             showGuides ? "bg-wine text-paper" : "text-ink hover:bg-cream"
                         }`}
                         title="Muestra el rectángulo central libre de bordado"
                     >
-                        <Scan size={12} />
-                        Área libre
+                        <Scan size={13} />
+                        <span className={split ? "sr-only" : ""}>Área libre</span>
                     </button>
                 </div>
 
                 <div
                     ref={wrapperRef}
-                    className={`relative aspect-[9/10] w-full touch-none overflow-hidden rounded-[16px] bg-[#f1eee7] ${
-                        view.zoom > 1 ? "cursor-grab active:cursor-grabbing" : "cursor-default"
-                    }`}
+                    className={
+                        split
+                            ? `mobile-preview-canvas relative touch-none overflow-hidden rounded-[14px] bg-[#f1eee7] ${
+                                view.zoom > 1 ? "cursor-grab active:cursor-grabbing" : "cursor-default"
+                            }`
+                            : `relative aspect-[9/10] w-full touch-none overflow-hidden rounded-[16px] bg-[#f1eee7] ${
+                                view.zoom > 1 ? "cursor-grab active:cursor-grabbing" : "cursor-default"
+                            }`
+                    }
                     onPointerDown={handlePointerDown}
                     onPointerMove={handlePointerMove}
                     onPointerUp={finishPointer}
@@ -392,7 +422,11 @@ export default function CanvasPreview({ design, onToggleTexture, onSelectZone, o
                     />
                 </div>
 
-                <div className="absolute bottom-4 right-4 z-20 flex items-center gap-0.5 rounded-full border border-ink/30 bg-paper/95 px-1 py-0.5 text-[10px] font-bold shadow-sm backdrop-blur sm:bottom-6 sm:right-6">
+                <div
+                    className={`absolute z-20 flex items-center gap-0.5 rounded-full border border-ink/30 bg-paper/95 px-1 py-0.5 text-[10px] font-bold shadow-sm backdrop-blur ${
+                        split ? "bottom-2 right-2" : "bottom-4 right-4 sm:bottom-6 sm:right-6"
+                    }`}
+                >
                     <button
                         type="button"
                         onClick={() => zoomAtCenter(-1)}
@@ -425,18 +459,22 @@ export default function CanvasPreview({ design, onToggleTexture, onSelectZone, o
                 </div>
             </div>
 
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 px-1 text-[10px] text-muted">
-                <span>
-                    {showGuides
-                        ? "Área libre marcada; no se imprime en la ficha."
-                        : texture
-                            ? "Textura simulada. Arrastra para mover y pellizca o usa los botones para acercar."
-                            : "Color plano. Arrastra para mover y pellizca o usa los botones para acercar."}
-                </span>
-                <span className="font-mono font-bold text-ink">{design.fabric.hex.toUpperCase()}</span>
-            </div>
+            {!split && (
+                <>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 px-1 text-[10px] text-muted">
+                        <span>
+                            {showGuides
+                                ? "Área libre marcada; no se imprime en la ficha."
+                                : texture
+                                    ? "Textura simulada. Arrastra para mover y pellizca o usa los botones para acercar."
+                                    : "Color plano. Arrastra para mover y pellizca o usa los botones para acercar."}
+                        </span>
+                        <span className="font-mono font-bold text-ink">{design.fabric.hex.toUpperCase()}</span>
+                    </div>
 
-            <PaletteSummary design={design} onSelectColor={onSelectColor} />
+                    <PaletteSummary design={design} onSelectColor={onSelectColor} />
+                </>
+            )}
         </section>
     );
 }
