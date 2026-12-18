@@ -33,6 +33,7 @@ compartida:
 - Tipo adicional “Panel diagonal”: llena toda la zona bordada con una celosía de rombos y deja libre el rectángulo central.
 - Los golpes suben hasta la línea de hombros y cierran alrededor del cuello; no quedan colgando debajo del escote.
 - Cada golpe controla tipo, puntada, grosor, separación, hilos de contorno/relleno/acento y acentos de esquinas o centros.
+- Los hilos de contorno, relleno y acento se eligen en una lista con muestra de color y su código HEX; acentos y parte superior abierta usan casillas para ahorrar espacio.
 - Cada golpe puede abrir o cerrar su parte superior: abierta al hombro, sin barra horizontal, o cerrada como golpe completo.
 - El panel diagonal controla el ancho, alto y posición vertical del área libre central.
 - Guía visual del área libre central y cálculo automático de sus dimensiones.

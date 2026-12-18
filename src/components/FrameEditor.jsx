@@ -1,9 +1,8 @@
-import React, { useState } from "react";
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import {
     FRAME_ACCENTS,
     FRAME_TYPES,
-    FRAME_TOP_MODES,
     STITCHES,
     THREAD_ROLES
 } from "../domain/catalog";
@@ -16,6 +15,109 @@ const FRAME_COLOR_FIELDS = [
     { id: "fill", label: "Relleno" },
     { id: "accent", label: "Acento" }
 ];
+
+const ACCENT_CHOICES = FRAME_ACCENTS.filter(accent => accent.id !== "none");
+
+function ColorRolePicker({ label, value, onChange, threadColors, ariaLabel, align = "left" }) {
+    const [open, setOpen] = useState(false);
+    const rootRef = useRef(null);
+    const selected = THREAD_ROLES.find(role => role.id === value) || THREAD_ROLES[0];
+    const selectedHex = threadColors[selected.id] || "#cccccc";
+
+    useEffect(() => {
+        if (!open) return undefined;
+
+        const handlePointerDown = event => {
+            if (!rootRef.current?.contains(event.target)) setOpen(false);
+        };
+        const handleKeyDown = event => {
+            if (event.key === "Escape") setOpen(false);
+        };
+
+        document.addEventListener("pointerdown", handlePointerDown);
+        document.addEventListener("keydown", handleKeyDown);
+        return () => {
+            document.removeEventListener("pointerdown", handlePointerDown);
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [open]);
+
+    return (
+        <div ref={rootRef} className="relative">
+            <span className="text-[9px] font-bold uppercase tracking-wide text-muted">
+                {label}
+            </span>
+            <button
+                type="button"
+                onClick={() => setOpen(current => !current)}
+                aria-haspopup="listbox"
+                aria-expanded={open}
+                aria-label={ariaLabel}
+                className="mt-1 flex min-h-10 w-full items-center justify-between gap-1 rounded-lg border border-ink/20 bg-white px-1.5 text-left text-[11px] text-ink outline-none focus:border-wine focus:ring-2 focus:ring-wine/20"
+            >
+                <span className="flex min-w-0 items-center gap-1">
+                    <span
+                        className="h-3.5 w-3.5 shrink-0 rounded-full border border-ink/30"
+                        style={{ backgroundColor: selectedHex }}
+                    />
+                    <span className="truncate text-[10px] font-bold">{selected.name}</span>
+                </span>
+                <ChevronDown
+                    size={12}
+                    className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
+                />
+            </button>
+
+            {open && (
+                <ul
+                    role="listbox"
+                    aria-label={ariaLabel}
+                    className={`absolute top-full z-40 mt-1 w-40 overflow-hidden rounded-xl border-2 border-ink bg-paper p-1 shadow-lg ${
+                        align === "right" ? "right-0" : "left-0"
+                    }`}
+                >
+                    {THREAD_ROLES.map(option => {
+                        const hex = threadColors[option.id] || "#cccccc";
+                        const active = option.id === value;
+
+                        return (
+                            <li key={option.id} role="option" aria-selected={active}>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        onChange(option.id);
+                                        setOpen(false);
+                                    }}
+                                    className={`flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left transition ${
+                                        active ? "bg-ink text-paper" : "text-ink hover:bg-cream"
+                                    }`}
+                                >
+                                    <span
+                                        className="h-4 w-4 shrink-0 rounded-full border border-ink/30"
+                                        style={{ backgroundColor: hex }}
+                                    />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-[11px] font-bold">
+                                            {option.name}
+                                        </span>
+                                        <span
+                                            className={`block font-mono text-[9px] ${
+                                                active ? "text-paper/70" : "text-muted"
+                                            }`}
+                                        >
+                                            {hex.toUpperCase()}
+                                        </span>
+                                    </span>
+                                    {active && <Check size={13} className="shrink-0" />}
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </div>
+    );
+}
 
 function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
     const [open, setOpen] = useState(index === 0);
@@ -46,7 +148,7 @@ function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
     const update = patch => onChange({ ...frame, ...patch });
 
     return (
-        <div className="overflow-hidden rounded-xl border border-ink/15 bg-paper">
+        <div className="rounded-xl border border-ink/15 bg-paper">
             <div className="flex items-center gap-1.5 p-2">
                 <button
                     type="button"
@@ -183,54 +285,68 @@ function FrameCard({ frame, index, total, onChange, onRemove, threadColors }) {
                     )}
 
                     <div className="mt-2 grid grid-cols-3 gap-2">
-                        {FRAME_COLOR_FIELDS.map(field => (
-                            <label key={field.id} className="block">
-                                <span className="text-[9px] font-bold uppercase tracking-wide text-muted">
-                                    {field.label}
-                                </span>
-                                <select
-                                    value={frame[field.id]}
-                                    onChange={event => update({ [field.id]: event.target.value })}
-                                    className={`${selectClass} mt-1 px-1`}
-                                    aria-label={`Color de ${field.label.toLowerCase()} del golpe ${index + 1}`}
-                                >
-                                    {THREAD_ROLES.map(option => (
-                                        <option key={option.id} value={option.id}>{option.name}</option>
-                                    ))}
-                                </select>
-                            </label>
+                        {FRAME_COLOR_FIELDS.map((field, fieldIndex) => (
+                            <ColorRolePicker
+                                key={field.id}
+                                label={field.label}
+                                value={frame[field.id]}
+                                onChange={role => update({ [field.id]: role })}
+                                threadColors={threadColors}
+                                ariaLabel={`Color de ${field.label.toLowerCase()} del golpe ${index + 1}`}
+                                align={fieldIndex === FRAME_COLOR_FIELDS.length - 1 ? "right" : "left"}
+                            />
                         ))}
                     </div>
 
-                    <label className="mt-2 block">
-                        <span className="text-[10px] font-bold uppercase tracking-wide text-muted">Acentos</span>
-                        <select
-                            value={frame.accents}
-                            onChange={event => update({ accents: event.target.value })}
-                            className={`${selectClass} mt-1`}
-                        >
-                            {FRAME_ACCENTS.map(accent => (
-                                <option key={accent.id} value={accent.id}>{accent.name}</option>
-                            ))}
-                        </select>
-                    </label>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-2 text-ink">
+                            <input
+                                type="checkbox"
+                                checked={frame.accents !== "none"}
+                                onChange={event => update({
+                                    accents: event.target.checked
+                                        ? (frame.accents === "centers" ? "centers" : "corners")
+                                        : "none"
+                                })}
+                                className="h-4 w-4 accent-wine"
+                            />
+                            <span className="text-[10px] font-bold">Acentos</span>
+                        </label>
+
+                        {frame.accents !== "none" && (
+                            <div className="inline-flex overflow-hidden rounded-lg border border-ink/20 bg-white p-0.5">
+                                {ACCENT_CHOICES.map(accent => (
+                                    <button
+                                        key={accent.id}
+                                        type="button"
+                                        onClick={() => update({ accents: accent.id })}
+                                        aria-pressed={frame.accents === accent.id}
+                                        className={`min-h-8 rounded-md px-2 text-[10px] font-bold transition ${
+                                            frame.accents === accent.id
+                                                ? "bg-ink text-paper"
+                                                : "text-ink hover:bg-cream"
+                                        }`}
+                                    >
+                                        {accent.name}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
 
                     {!isPanel && (
-                        <label className="mt-2 block">
-                            <span className="text-[10px] font-bold uppercase tracking-wide text-muted">
-                                Parte superior del golpe
-                            </span>
-                            <select
-                                value={frame.topMode || "closed"}
-                                onChange={event => update({ topMode: event.target.value })}
-                                className={`${selectClass} mt-1`}
-                            >
-                                {FRAME_TOP_MODES.map(mode => (
-                                    <option key={mode.id} value={mode.id}>{mode.name}</option>
-                                ))}
-                            </select>
-                            <span className="mt-1 block text-[9px] leading-snug text-muted">
-                                Abierta: las bandas suben hasta el hombro sin barra superior. Cerrada: el golpe se cierra arriba.
+                        <label className="mt-2 flex min-h-9 cursor-pointer items-start gap-2 rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-ink">
+                            <input
+                                type="checkbox"
+                                checked={(frame.topMode || "closed") === "open"}
+                                onChange={event => update({ topMode: event.target.checked ? "open" : "closed" })}
+                                className="mt-0.5 h-4 w-4 accent-wine"
+                            />
+                            <span className="min-w-0">
+                                <span className="block text-[10px] font-bold">Abierto al hombro</span>
+                                <span className="block text-[9px] leading-snug text-muted">
+                                    Sin barra superior: las bandas suben hasta el hombro. Desmarca para cerrar el golpe arriba.
+                                </span>
                             </span>
                         </label>
                     )}
